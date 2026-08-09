@@ -373,7 +373,7 @@ func _step_hand_ended(event: Dictionary) -> float:
 					view.set_hero_cards(
 						Card.codes_from_cards(engine.state.seats[hero_seat].hole), best)
 				view.show_banner("%s %s" % [
-					engine.state.seats[w].player_name, tr(String(rank["hand_name_key"]))])
+					engine.state.seats[w].player_name, tr(String(rank["name_key"]))])
 	else:
 		var winners: Array = summary["winners"]
 		if not winners.is_empty():
@@ -567,7 +567,7 @@ func _build_history_record(summary: Dictionary) -> Dictionary:
 
 func _history_rank_key(summary: Dictionary) -> String:
 	var rank: Dictionary = summary["showdown_ranks"].get(str(hero_seat), {})
-	return String(rank.get("hand_name_key", ""))
+	return String(rank.get("name_key", ""))
 
 
 func _between_hands() -> void:

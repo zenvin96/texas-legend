@@ -32,7 +32,9 @@ static var were_addons_disabled : bool = true
 @warning_ignore("unsafe_property_access")
 @warning_ignore("untyped_declaration")
 static func _static_init() -> void:
-	were_addons_disabled = ProjectSettings.get(str(WARNING_PATH, 'exclude_addons'))
+	# 本地补丁：Godot 4.7 下该设置可能不存在返回 Nil，比较式转 bool 防静态初始化报错
+	# （曾导致测试脚本被 warning-as-error 静默跳过，见 docs/dev-notes.md D-6）
+	were_addons_disabled = ProjectSettings.get(str(WARNING_PATH, 'exclude_addons')) == true
 	ProjectSettings.set(str(WARNING_PATH, 'exclude_addons'), true)
 
 	var WarningsManager = load('res://addons/gut/warnings_manager.gd')

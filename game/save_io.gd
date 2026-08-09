@@ -40,7 +40,7 @@ static func read_json(filename: String) -> Dictionary:
 		return {"ok": true, "data": primary["data"], "recovered_from_bak": false}
 	var backup := _try_read(path + ".bak")
 	if backup["ok"]:
-		push_warning("主存档损坏，已从 .bak 恢复: %s" % filename)
+		print("SaveIO: 主存档损坏，已从 .bak 恢复 → %s" % filename)
 		return {"ok": true, "data": backup["data"], "recovered_from_bak": true}
 	return {"ok": false, "data": {}, "recovered_from_bak": false}
 
@@ -80,9 +80,9 @@ static func read_jsonl(filename: String) -> Array:
 	for line in FileAccess.get_file_as_string(path).split("\n"):
 		if line.strip_edges() == "":
 			continue
-		var parsed = JSON.parse_string(line)
-		if parsed is Dictionary:
-			out.append(parsed)
+		var json := JSON.new()
+		if json.parse(line) == OK and json.data is Dictionary:
+			out.append(json.data)
 	return out
 
 
@@ -90,16 +90,18 @@ static func _try_read(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return {"ok": false, "data": {}}
 	var text := FileAccess.get_file_as_string(path)
-	var parsed = JSON.parse_string(text)
-	if not parsed is Dictionary:
+	# 用 JSON 实例解析：损坏文件不打印引擎错误（损坏是预期内场景，走 .bak 回退）
+	var json := JSON.new()
+	if json.parse(text) != OK or not json.data is Dictionary:
 		return {"ok": false, "data": {}}
+	var parsed: Dictionary = json.data
 	# 兼容无 checksum 包装的裸数据（迁移前老档）
 	if not parsed.has("checksum") or not parsed.has("data"):
 		return {"ok": true, "data": TableEngine.normalize_json_numbers(parsed)}
 	# 归一化后再比对与返回：JSON 往返会把 int 变 float，否则校验永远失败
 	var data: Dictionary = TableEngine.normalize_json_numbers(parsed["data"])
 	if parsed["checksum"] != _checksum(data):
-		push_warning("checksum 不符: %s" % path)
+		print("SaveIO: checksum 不符，尝试回退 → %s" % path)
 		return {"ok": false, "data": {}}
 	return {"ok": true, "data": data}
 

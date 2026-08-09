@@ -60,6 +60,7 @@ func name_key() -> String:
 func to_dict() -> Dictionary:
 	return {
 		"category": category,
+		"name_key": name_key(),
 		"tiebreak": tiebreak.duplicate(),
 		"best_five": Card.codes_from_cards(best_five),
 	}
