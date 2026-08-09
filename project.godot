@@ -1,0 +1,49 @@
+; Engine configuration file.
+; Pocket Hold'em — 竖屏单机德州扑克（Godot 4.x 学习项目）
+
+config_version=5
+
+[application]
+
+config/name="Pocket Holdem"
+config/version="0.1.0"
+run/main_scene="res://game/scenes/main.tscn"
+config/features=PackedStringArray("4.7")
+config/icon="res://icon.svg"
+
+[autoload]
+
+SettingsManager="*res://autoload/settings_manager.gd"
+PlayerData="*res://autoload/player_data.gd"
+AudioManager="*res://autoload/audio_manager.gd"
+SceneRouter="*res://autoload/scene_router.gd"
+
+[display]
+
+window/size/viewport_width=1080
+window/size/viewport_height=2340
+window/size/window_width_override=540
+window/size/window_height_override=1170
+window/handheld/orientation=1
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/gut/plugin.cfg")
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true
+
+[internationalization]
+
+locale/translations=PackedStringArray("res://locale/strings.en.translation", "res://locale/strings.zh_CN.translation")
+locale/fallback="en"
+locale/translations_pot_files=PackedStringArray()
+
+[rendering]
+
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
+textures/vram_compression/import_etc2_astc=true
