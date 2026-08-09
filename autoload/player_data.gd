@@ -387,6 +387,7 @@ func clear_snapshot() -> void:
 func save_profile() -> void:
 	SaveIO.write_json(PROFILE_FILE, {
 		"save_version": SAVE_VERSION,
+		"player_id": "",  # Phase 2 全球榜占位（R-6.3.3）
 		"balance": balance,
 		"xp": xp,
 		"level": level,
@@ -467,6 +468,7 @@ func _load_daily() -> void:
 
 
 func _save_daily() -> void:
+	_daily["save_version"] = SAVE_VERSION  # R-10.4.2
 	SaveIO.write_json(DAILY_FILE, _daily)
 
 

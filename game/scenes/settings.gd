@@ -56,7 +56,7 @@ func _build_top_bar() -> void:
 	var back := Button.new()
 	back.text = "‹ %s" % tr("common_back")
 	back.custom_minimum_size = Vector2(190, CONTROL_MIN_HEIGHT)
-	back.add_theme_font_size_override("font_size", 30)
+	back.add_theme_font_size_override("font_size", UIScale.s(30))
 	back.pressed.connect(func() -> void: SceneRouter.goto("lobby"))
 	bar.add_child(back)
 	var title := Label.new()
@@ -64,7 +64,7 @@ func _build_top_bar() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", 34)
+	title.add_theme_font_size_override("font_size", UIScale.s(34))
 	bar.add_child(title)
 	var spacer := Control.new()
 	spacer.custom_minimum_size = Vector2(190, CONTROL_MIN_HEIGHT)
@@ -103,6 +103,8 @@ func _build_content() -> void:
 	_add_anim_speed_row()
 	_add_timeout_row()
 	_add_text_scale_row()
+	_add_toggle_row("settings_hand_hint", "show_hand_hint")
+	_add_toggle_row("settings_winner_highlight", "show_winner_highlight")
 	_add_button_row("settings_replay_ftue", _on_replay_ftue_pressed)
 	_add_button_row(
 		"settings_privacy",
@@ -241,7 +243,7 @@ func _add_version_label() -> void:
 	var version := String(ProjectSettings.get_setting("application/config/version", ""))
 	label.text = "%s %s" % [tr("settings_version"), version]
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", 26)
+	label.add_theme_font_size_override("font_size", UIScale.s(26))
 	label.add_theme_color_override("font_color", Color(1, 1, 1, 0.6))
 	label.custom_minimum_size = Vector2(0, 60)
 	_content.add_child(label)
@@ -257,7 +259,7 @@ func _build_overlays() -> void:
 	_toast_label.position = Vector2(0, 2340 - 140)
 	_toast_label.size = Vector2(1080, 60)
 	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_toast_label.add_theme_font_size_override("font_size", 28)
+	_toast_label.add_theme_font_size_override("font_size", UIScale.s(28))
 	_toast_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.95))
 	add_child(_toast_label)
 
@@ -281,5 +283,5 @@ func _show_dialog(title_key: String, text_key: String) -> void:
 	_info_dialog.dialog_text = tr(text_key)
 	_info_dialog.ok_button_text = tr("common_close")
 	_info_dialog.get_ok_button().add_theme_font_size_override("font_size", CONTROL_FONT_SIZE)
-	_info_dialog.get_label().add_theme_font_size_override("font_size", 26)
+	_info_dialog.get_label().add_theme_font_size_override("font_size", UIScale.s(26))
 	_info_dialog.popup_centered()

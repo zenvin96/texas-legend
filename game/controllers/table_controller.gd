@@ -16,8 +16,15 @@ var mode := MODE_PLAY
 
 var _seat_profiles: Dictionary = {}  # seat -> 实例化 AI 参数
 var _seat_avatars: Dictionary = {}
-var _session := {"invested": 0, "hands": 0, "started_msec": 0, "best_category": 0}
+var _session := {
+	"invested": 0, "hands": 0, "started_msec": 0, "best_category": 0,
+	"prior_elapsed": 0, "xp_start": 0,  # 跨快照恢复累计时长；坐下时的 XP 基线（结算页展示）
+}
 var _auto_topup := false
+## 升级/成就 toast 延迟到本手结束再弹（7.1）
+var _pending_toasts: Array = []
+## 手动补码申请（R-3.8.3：随时可申请，两手之间生效，上限补至 200BB）
+var _pending_topup := 0
 var _ui_rng := RandomNumberGenerator.new()  # 仅表现层（延迟/表情），不污染逻辑 RNG 流
 
 ## 倒计时状态
@@ -50,6 +57,7 @@ func _ready() -> void:
 	AIPolicy.load_preflop_ranks(FileAccess.get_file_as_string("res://data/preflop_ranks.json"))
 	view.back_pressed.connect(_on_back_pressed)
 	view.emote_pressed.connect(_on_emote_pressed)
+	view.menu_pressed.connect(_on_menu_pressed)
 	view.action_panel.action_chosen.connect(_on_hero_action)
 	AudioManager.play_bgm("table")
 
@@ -76,6 +84,8 @@ func _setup_new_session(params: Dictionary) -> void:
 		return
 	_session["invested"] = buy_in
 	_session["started_msec"] = Time.get_ticks_msec()
+	_session["xp_start"] = PlayerData.xp
+	_connect_progress_toasts()
 
 	engine = TableEngine.new(6)
 	engine.state.sb_amount = int(table_def["sb"])
@@ -138,8 +148,13 @@ func _setup_resume(snapshot_wrapper: Dictionary) -> void:
 	# R-3.9.2：恢复到最近事件边界；表现层按事件日志快进重建画面
 	table_def = GameData.table_by_id(String(snapshot_wrapper["table_id"]))
 	_auto_topup = bool(snapshot_wrapper.get("auto_topup", false))
-	_session = snapshot_wrapper.get("session", _session)
+	var loaded_session: Dictionary = snapshot_wrapper.get("session", {})
+	for key in loaded_session:
+		_session[key] = loaded_session[key]
 	_session["started_msec"] = Time.get_ticks_msec()
+	if int(_session.get("xp_start", 0)) == 0:
+		_session["xp_start"] = PlayerData.xp
+	_connect_progress_toasts()
 	engine = TableEngine.from_snapshot(snapshot_wrapper["snapshot"])
 	engine.event_sink = _on_engine_event
 	# AI 档案按原型重建（个体抖动重新采样——策略参数轻微变化可接受，登记于 docs/dev-notes.md）
@@ -360,8 +375,8 @@ func _step_pot_awarded(event: Dictionary) -> float:
 
 func _step_hand_ended(event: Dictionary) -> float:
 	var summary: Dictionary = event["summary"]
-	# 获胜牌型高亮 + 播报（R-3.7.3）
-	if bool(summary["showdown"]):
+	# 获胜牌型高亮 + 播报（R-3.7.3；可在设置关闭，7.5）
+	if bool(summary["showdown"]) and bool(SettingsManager.get_value("show_winner_highlight")):
 		var winners: Array = summary["winners"]
 		if not winners.is_empty():
 			var w := int(winners[0])
@@ -499,6 +514,10 @@ func _think_delay(seat: int) -> float:
 
 
 func _process(delta: float) -> void:
+	# R-15.5 电量友好：牌桌待机（无动画、非行动等待）降帧
+	var idle: bool = queue != null and not queue.is_busy() \
+		and not _awaiting_hero and mode == MODE_PLAY
+	Engine.max_fps = 30 if idle else 0
 	if _countdown_deadline_msec > 0 and _awaiting_hero:
 		var left := float(_countdown_deadline_msec - Time.get_ticks_msec()) / 1000.0
 		var seat_ui: SeatUI = view.seats[hero_seat]
@@ -573,6 +592,15 @@ func _history_rank_key(summary: Dictionary) -> String:
 func _between_hands() -> void:
 	if mode == MODE_REPLAY:
 		return
+	_flush_progress_toasts()  # 升级/成就 toast 延迟到本手结束（7.1）
+	# 手动补码申请在两手之间生效（R-3.8.3）
+	if _pending_topup > 0:
+		var amount := mini(_pending_topup, PlayerData.balance)
+		_pending_topup = 0
+		if amount > 0 and PlayerData.debit(amount):
+			engine.add_chips(hero_seat, amount)
+			_session["invested"] = int(_session["invested"]) + amount
+			view.show_toast("%s +%s" % [tr("table_topup_done"), GameData.format_chips(amount)])
 	# AI 生态（5.6）：破产自动补码；低概率轮换新 AI
 	var used_names: Array = []
 	for i in range(1, 6):
@@ -631,7 +659,7 @@ func _show_bust_popup() -> void:
 	popup.add_child(vbox)
 	var label := Label.new()
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", 32)
+	label.add_theme_font_size_override("font_size", UIScale.s(32))
 	vbox.add_child(label)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -643,7 +671,7 @@ func _show_bust_popup() -> void:
 		var rebuy := Button.new()
 		rebuy.text = "%s %s" % [tr("table_rebuy"), GameData.format_chips(mini(_max_topup_target(), PlayerData.balance))]
 		rebuy.custom_minimum_size = Vector2(360, 96)
-		rebuy.add_theme_font_size_override("font_size", 30)
+		rebuy.add_theme_font_size_override("font_size", UIScale.s(30))
 		rebuy.pressed.connect(func() -> void:
 			var amount := mini(_max_topup_target(), PlayerData.balance)
 			if PlayerData.debit(amount):
@@ -660,7 +688,7 @@ func _show_bust_popup() -> void:
 			var claim := Button.new()
 			claim.text = "%s +%s" % [tr("bankruptcy_claim"), GameData.format_chips(int(aid["amount"]))]
 			claim.custom_minimum_size = Vector2(420, 96)
-			claim.add_theme_font_size_override("font_size", 30)
+			claim.add_theme_font_size_override("font_size", UIScale.s(30))
 			claim.pressed.connect(func() -> void:
 				PlayerData.claim_bankruptcy_aid()
 				popup.queue_free()
@@ -671,7 +699,7 @@ func _show_bust_popup() -> void:
 	var leave := Button.new()
 	leave.text = tr("table_leave")
 	leave.custom_minimum_size = Vector2(300, 96)
-	leave.add_theme_font_size_override("font_size", 30)
+	leave.add_theme_font_size_override("font_size", UIScale.s(30))
 	leave.pressed.connect(func() -> void:
 		popup.queue_free()
 		_leave_table())
@@ -704,12 +732,16 @@ func _leave_table() -> void:
 	engine.state.seats[hero_seat].stack = 0
 	PlayerData.credit(stack)  # 桌上筹码全额回转余额（R-3.8.1）
 	PlayerData.clear_snapshot()
-	var duration := (Time.get_ticks_msec() - int(_session["started_msec"])) / 1000
+	# 时长含快照恢复前已进行的部分（prior_elapsed）
+	var duration := int(_session.get("prior_elapsed", 0)) \
+		+ (Time.get_ticks_msec() - int(_session["started_msec"])) / 1000
 	SceneRouter.goto("session_summary", {
 		"net": stack - int(_session["invested"]),
 		"hands": _session["hands"],
 		"duration": duration,
 		"best_category": _session["best_category"],
+		"xp_gained": PlayerData.xp - int(_session.get("xp_start", PlayerData.xp)),
+		"win_streak": int(PlayerData.stats.get("current_win_streak", 0)),
 	})
 
 
@@ -720,6 +752,7 @@ func _persist_snapshot() -> void:
 	if engine.state.phase == TableState.PHASE_HAND_END or engine.state.phase == TableState.PHASE_IDLE:
 		return
 	PlayerData.write_snapshot({
+		"save_version": 1,  # R-10.4.2
 		"table_id": engine.state.table_level_id,
 		"auto_topup": _auto_topup,
 		"session": {
@@ -727,6 +760,10 @@ func _persist_snapshot() -> void:
 			"hands": _session["hands"],
 			"started_msec": 0,
 			"best_category": _session["best_category"],
+			"xp_start": _session.get("xp_start", 0),
+			# 恢复时以此续算总时长（R-3.9.2 会话信息一并保存）
+			"prior_elapsed": int(_session.get("prior_elapsed", 0))
+				+ (Time.get_ticks_msec() - int(_session["started_msec"])) / 1000,
 		},
 		"snapshot": engine.to_snapshot(),
 	})
@@ -736,6 +773,88 @@ func _notification(what: int) -> void:
 	# 切后台自动暂停（无时限）——倒计时顺延（宽松策略，R-3.9.2）
 	if what == NOTIFICATION_APPLICATION_PAUSED and _countdown_deadline_msec > 0:
 		_countdown_deadline_msec = Time.get_ticks_msec() + int(_countdown_total * 1000)
+
+
+func _exit_tree() -> void:
+	Engine.max_fps = 0  # 离开牌桌恢复默认帧率（R-15.5 降帧仅限牌桌待机）
+
+
+## —— 升级/成就 toast（7.1：牌桌内延迟到本手结束再弹）——
+
+
+func _connect_progress_toasts() -> void:
+	if not PlayerData.level_up.is_connected(_on_level_up):
+		PlayerData.level_up.connect(_on_level_up)
+	if not PlayerData.achievement_unlocked.is_connected(_on_achievement):
+		PlayerData.achievement_unlocked.connect(_on_achievement)
+
+
+func _on_level_up(new_level: int, coin_reward: int) -> void:
+	_pending_toasts.append(tr("level_up_toast").format(
+		{"level": new_level, "reward": GameData.format_chips(coin_reward)}))
+
+
+func _on_achievement(_id: String, definition: Dictionary) -> void:
+	_pending_toasts.append(tr("ach_unlocked_toast").format(
+		{"name": tr(String(definition["name_key"]))}))
+
+
+func _flush_progress_toasts() -> void:
+	if _pending_toasts.is_empty():
+		return
+	AudioManager.play_sfx("level_up")
+	for text: String in _pending_toasts:
+		var t: String = text
+		queue.enqueue(func() -> float:
+			view.show_toast(t, 2.2)
+			return 1.2)
+	_pending_toasts.clear()
+
+
+## —— 牌桌菜单（7.1 入口 + R-3.8.3 手动补码）——
+
+
+func _on_menu_pressed() -> void:
+	if mode == MODE_REPLAY:
+		return
+	var popup := PanelContainer.new()
+	popup.position = Vector2(280, 900)
+	popup.size = Vector2(520, 340)
+	view.add_child(popup)
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 14)
+	popup.add_child(vbox)
+	# 手动补码：随时可申请、两手之间生效、上限补至 200BB（= buy_in_max）
+	var hero := engine.state.seats[hero_seat]
+	var cap := int(table_def["buy_in_max"])
+	var need := mini(cap - hero.stack - _pending_topup, PlayerData.balance)
+	var topup := Button.new()
+	topup.custom_minimum_size = Vector2(480, 96)
+	topup.add_theme_font_size_override("font_size", UIScale.s(28))
+	if need > 0:
+		topup.text = tr("table_topup_to").format({"amount": GameData.format_chips(hero.stack + _pending_topup + need)})
+		topup.pressed.connect(func() -> void:
+			_pending_topup += need
+			view.show_toast(tr("table_topup_pending"))
+			popup.queue_free())
+	else:
+		topup.text = tr("table_rebuy")
+		topup.disabled = true
+	vbox.add_child(topup)
+	var leave := Button.new()
+	leave.text = tr("table_leave")
+	leave.custom_minimum_size = Vector2(480, 96)
+	leave.add_theme_font_size_override("font_size", UIScale.s(28))
+	leave.pressed.connect(func() -> void:
+		popup.queue_free()
+		_on_back_pressed())
+	vbox.add_child(leave)
+	var close := Button.new()
+	close.text = tr("common_close")
+	close.custom_minimum_size = Vector2(480, 96)
+	close.add_theme_font_size_override("font_size", UIScale.s(28))
+	close.pressed.connect(popup.queue_free)
+	vbox.add_child(close)
 
 
 ## —— 表情互动（R-6.4.3）——
@@ -754,7 +873,7 @@ func _on_emote_pressed() -> void:
 		var b := Button.new()
 		b.text = "%s\n%s" % [item["icon"], GameData.format_chips(int(item["price"]))]
 		b.custom_minimum_size = Vector2(130, 110)
-		b.add_theme_font_size_override("font_size", 26)
+		b.add_theme_font_size_override("font_size", UIScale.s(26))
 		b.pressed.connect(func() -> void:
 			popup.queue_free()
 			_throw_emote(String(item["id"]), String(item["icon"])))
@@ -802,14 +921,24 @@ func _maybe_show_ftue() -> void:
 	label.size = Vector2(920, 200)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_font_size_override("font_size", 34)
+	label.add_theme_font_size_override("font_size", UIScale.s(34))
 	overlay.add_child(label)
 	var next := Button.new()
 	next.text = tr("ftue_next")
 	next.position = Vector2(390, 1250)
 	next.custom_minimum_size = Vector2(300, 96)
-	next.add_theme_font_size_override("font_size", 30)
+	next.add_theme_font_size_override("font_size", UIScale.s(30))
 	overlay.add_child(next)
+	# 整体可跳过（7.6）
+	var skip := Button.new()
+	skip.text = tr("ftue_skip")
+	skip.position = Vector2(720, 1250)
+	skip.custom_minimum_size = Vector2(260, 96)
+	skip.add_theme_font_size_override("font_size", UIScale.s(30))
+	overlay.add_child(skip)
+	skip.pressed.connect(func() -> void:
+		overlay.queue_free()
+		SettingsManager.set_value("ftue_seen", true))
 	var steps := ["ftue_step_hole", "ftue_step_community", "ftue_step_pot", "ftue_step_actions", "ftue_step_button"]
 	var index := [0]
 	label.text = tr(steps[0])
@@ -868,7 +997,7 @@ func _build_replay_panel() -> void:
 	var play_btn := Button.new()
 	play_btn.text = "▶"
 	play_btn.custom_minimum_size = Vector2(150, 100)
-	play_btn.add_theme_font_size_override("font_size", 36)
+	play_btn.add_theme_font_size_override("font_size", UIScale.s(36))
 	play_btn.pressed.connect(func() -> void:
 		_replay_paused = not _replay_paused
 		play_btn.text = "⏸" if not _replay_paused else "▶")
@@ -876,14 +1005,14 @@ func _build_replay_panel() -> void:
 	var step_btn := Button.new()
 	step_btn.text = "⏭"
 	step_btn.custom_minimum_size = Vector2(150, 100)
-	step_btn.add_theme_font_size_override("font_size", 36)
+	step_btn.add_theme_font_size_override("font_size", UIScale.s(36))
 	step_btn.pressed.connect(func() -> void: _replay_step())
 	row.add_child(step_btn)
 	for speed in [1.0, 2.0, 4.0]:
 		var b := Button.new()
 		b.text = "%d×" % int(speed)
 		b.custom_minimum_size = Vector2(130, 100)
-		b.add_theme_font_size_override("font_size", 30)
+		b.add_theme_font_size_override("font_size", UIScale.s(30))
 		b.pressed.connect(func() -> void: _replay_speed = speed)
 		row.add_child(b)
 
@@ -947,7 +1076,10 @@ func _current_board_codes() -> Array:
 
 
 func _update_hand_hint() -> void:
-	# R-7.5.1 实时最佳牌型
+	# R-7.5.1 实时最佳牌型（可在设置关闭，7.5）
+	if not bool(SettingsManager.get_value("show_hand_hint")):
+		view.set_hand_hint("")
+		return
 	var hero := engine.state.seats[hero_seat]
 	if hero.hole.is_empty() or not hero.in_hand:
 		view.set_hand_hint("")

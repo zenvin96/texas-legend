@@ -54,7 +54,7 @@ func _build_top_bar() -> void:
 	var back := Button.new()
 	back.text = "‹ %s" % tr("common_back")
 	back.custom_minimum_size = Vector2(190, 76)
-	back.add_theme_font_size_override("font_size", 30)
+	back.add_theme_font_size_override("font_size", UIScale.s(30))
 	back.pressed.connect(func() -> void: SceneRouter.goto("lobby"))
 	bar.add_child(back)
 
@@ -62,14 +62,14 @@ func _build_top_bar() -> void:
 	title.text = tr("shop_title")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", 32)
+	title.add_theme_font_size_override("font_size", UIScale.s(32))
 	bar.add_child(title)
 
 	_balance_label = Label.new()
 	_balance_label.custom_minimum_size = Vector2(230, 76)
 	_balance_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_balance_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_balance_label.add_theme_font_size_override("font_size", 28)
+	_balance_label.add_theme_font_size_override("font_size", UIScale.s(28))
 	_balance_label.add_theme_color_override("font_color", Color(0.95, 0.8, 0.35))
 	bar.add_child(_balance_label)
 	_update_balance_label()
@@ -88,7 +88,7 @@ func _build_tabs() -> void:
 		b.custom_minimum_size = Vector2(0, 90)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.toggle_mode = true
-		b.add_theme_font_size_override("font_size", 26)
+		b.add_theme_font_size_override("font_size", UIScale.s(26))
 		b.pressed.connect(_select_tab.bind(i))
 		row.add_child(b)
 		_tab_buttons.append(b)
@@ -115,7 +115,7 @@ func _build_overlays() -> void:
 	_toast_label.position = Vector2(0, 2246)
 	_toast_label.size = Vector2(1080, 50)
 	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_toast_label.add_theme_font_size_override("font_size", 28)
+	_toast_label.add_theme_font_size_override("font_size", UIScale.s(28))
 	_toast_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.92))
 	add_child(_toast_label)
 
@@ -167,7 +167,7 @@ func _build_card(item: Dictionary) -> Control:
 	var name_lbl := Label.new()
 	name_lbl.text = tr(String(item["name_key"]))
 	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_lbl.add_theme_font_size_override("font_size", 28)
+	name_lbl.add_theme_font_size_override("font_size", UIScale.s(28))
 	vbox.add_child(name_lbl)
 
 	var owned := item_type != "emote" and PlayerData.owns(id)
@@ -175,7 +175,7 @@ func _build_card(item: Dictionary) -> Control:
 	var price_lbl := Label.new()
 	price_lbl.text = "🪙 %s" % GameData.format_chips(int(item["price"]))
 	price_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	price_lbl.add_theme_font_size_override("font_size", 26)
+	price_lbl.add_theme_font_size_override("font_size", UIScale.s(26))
 	price_lbl.add_theme_color_override(
 		"font_color", Color(1, 1, 1, 0.45) if owned else Color(0.95, 0.8, 0.35))
 	vbox.add_child(price_lbl)
@@ -185,7 +185,7 @@ func _build_card(item: Dictionary) -> Control:
 		var note := Label.new()
 		note.text = "🔄 ×1"
 		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		note.add_theme_font_size_override("font_size", 24)
+		note.add_theme_font_size_override("font_size", UIScale.s(24))
 		note.add_theme_color_override("font_color", Color(1, 1, 1, 0.5))
 		vbox.add_child(note)
 		return panel
@@ -220,7 +220,7 @@ func _build_icon(item: Dictionary, item_type: String) -> Control:
 		_:  # avatar / emote：大号 emoji
 			var lbl := Label.new()
 			lbl.text = String(item.get("icon", ""))
-			lbl.add_theme_font_size_override("font_size", 68)
+			lbl.add_theme_font_size_override("font_size", UIScale.s(68))
 			wrap.add_child(lbl)
 	return wrap
 
@@ -247,7 +247,7 @@ func _build_state_control(item: Dictionary, id: String, item_type: String, owned
 		lock_lbl.custom_minimum_size = Vector2(0, 88)
 		lock_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lock_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		lock_lbl.add_theme_font_size_override("font_size", 26)
+		lock_lbl.add_theme_font_size_override("font_size", UIScale.s(26))
 		lock_lbl.add_theme_color_override("font_color", Color(1, 0.6, 0.6))
 		return lock_lbl
 	var btn := Button.new()
@@ -259,7 +259,7 @@ func _build_state_control(item: Dictionary, id: String, item_type: String, owned
 
 func _style_action_button(btn: Button) -> void:
 	btn.custom_minimum_size = Vector2(0, 88)
-	btn.add_theme_font_size_override("font_size", 28)
+	btn.add_theme_font_size_override("font_size", UIScale.s(28))
 
 
 ## —— 交互 ——

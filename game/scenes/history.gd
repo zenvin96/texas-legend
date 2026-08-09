@@ -46,7 +46,7 @@ func _build_top_bar() -> void:
 	back.text = "‹ %s" % tr("common_back")
 	back.position = Vector2(20, 36 + safe_top)
 	back.custom_minimum_size = Vector2(180, 96)
-	back.add_theme_font_size_override("font_size", 30)
+	back.add_theme_font_size_override("font_size", UIScale.s(30))
 	back.pressed.connect(_on_back_pressed)
 	add_child(back)
 
@@ -55,7 +55,7 @@ func _build_top_bar() -> void:
 	_title_label.position = Vector2(0, 44 + safe_top)
 	_title_label.size = Vector2(1080, 60)
 	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title_label.add_theme_font_size_override("font_size", 40)
+	_title_label.add_theme_font_size_override("font_size", UIScale.s(40))
 	_title_label.add_theme_color_override("font_color", Color(1, 1, 1))
 	add_child(_title_label)
 
@@ -77,7 +77,7 @@ func _build_list() -> void:
 	_empty_label.position = Vector2(20, 900)
 	_empty_label.size = Vector2(CONTENT_WIDTH, 80)
 	_empty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_empty_label.add_theme_font_size_override("font_size", 30)
+	_empty_label.add_theme_font_size_override("font_size", UIScale.s(30))
 	_empty_label.add_theme_color_override("font_color", COLOR_TIME)
 	_empty_label.visible = false
 	add_child(_empty_label)
@@ -127,13 +127,13 @@ func _build_row(record: Dictionary) -> PanelContainer:
 
 	var time_label := Label.new()
 	time_label.text = _format_time(int(record.get("ts", 0)))
-	time_label.add_theme_font_size_override("font_size", 24)
+	time_label.add_theme_font_size_override("font_size", UIScale.s(24))
 	time_label.add_theme_color_override("font_color", COLOR_TIME)
 	top_line.add_child(time_label)
 
 	var table_label := Label.new()
 	table_label.text = _table_name(String(record.get("table_id", "")))
-	table_label.add_theme_font_size_override("font_size", 26)
+	table_label.add_theme_font_size_override("font_size", UIScale.s(26))
 	table_label.add_theme_color_override("font_color", COLOR_TABLE)
 	top_line.add_child(table_label)
 
@@ -143,7 +143,7 @@ func _build_row(record: Dictionary) -> PanelContainer:
 
 	var hole_label := Label.new()
 	hole_label.text = _format_hole(record.get("hero_hole", []))
-	hole_label.add_theme_font_size_override("font_size", 30)
+	hole_label.add_theme_font_size_override("font_size", UIScale.s(30))
 	hole_label.add_theme_color_override("font_color", COLOR_HOLE)
 	bottom_line.add_child(hole_label)
 
@@ -151,7 +151,7 @@ func _build_row(record: Dictionary) -> PanelContainer:
 	if rank_key != "":
 		var rank_label := Label.new()
 		rank_label.text = tr(rank_key)
-		rank_label.add_theme_font_size_override("font_size", 24)
+		rank_label.add_theme_font_size_override("font_size", UIScale.s(24))
 		rank_label.add_theme_color_override("font_color", COLOR_RANK)
 		bottom_line.add_child(rank_label)
 
@@ -165,14 +165,14 @@ func _build_row(record: Dictionary) -> PanelContainer:
 	var net_label := Label.new()
 	net_label.text = tr("history_net").format({"net": _format_net(net)})
 	net_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	net_label.add_theme_font_size_override("font_size", 28)
+	net_label.add_theme_font_size_override("font_size", UIScale.s(28))
 	net_label.add_theme_color_override("font_color", COLOR_WIN if net >= 0 else COLOR_LOSS)
 	side.add_child(net_label)
 
 	var replay_btn := Button.new()
 	replay_btn.text = tr("history_replay")
 	replay_btn.custom_minimum_size = Vector2(200, 88)
-	replay_btn.add_theme_font_size_override("font_size", 26)
+	replay_btn.add_theme_font_size_override("font_size", UIScale.s(26))
 	replay_btn.pressed.connect(_on_replay_pressed.bind(record))
 	side.add_child(replay_btn)
 
@@ -180,7 +180,9 @@ func _build_row(record: Dictionary) -> PanelContainer:
 
 
 func _format_time(ts: int) -> String:
-	var d := Time.get_datetime_dict_from_unix_time(ts)
+	# get_datetime_dict_from_unix_time 恒为 UTC，需加本地时区偏移（分钟）
+	var bias_seconds := int(Time.get_time_zone_from_system().get("bias", 0)) * 60
+	var d := Time.get_datetime_dict_from_unix_time(ts + bias_seconds)
 	return "%02d-%02d %02d:%02d" % [int(d["month"]), int(d["day"]), int(d["hour"]), int(d["minute"])]
 
 

@@ -60,7 +60,7 @@ func _make_button(text: String) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.custom_minimum_size = Vector2(320, 104)  # ≥44pt 触控目标（R-7.2.3）
-	b.add_theme_font_size_override("font_size", 34)
+	b.add_theme_font_size_override("font_size", UIScale.s(34))
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return b
 
@@ -76,11 +76,11 @@ func _build_raise_panel() -> void:
 
 	_amount_label = Label.new()
 	_amount_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_amount_label.add_theme_font_size_override("font_size", 40)
+	_amount_label.add_theme_font_size_override("font_size", UIScale.s(40))
 	vbox.add_child(_amount_label)
 	_detail_label = Label.new()
 	_detail_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_detail_label.add_theme_font_size_override("font_size", 22)
+	_detail_label.add_theme_font_size_override("font_size", UIScale.s(22))
 	vbox.add_child(_detail_label)
 
 	# 快捷档（R-7.3.2）：最小 / 1/2 池 / 3/4 池 / 满池 / All-in
@@ -97,7 +97,7 @@ func _build_raise_panel() -> void:
 		var b := Button.new()
 		b.text = tr(entry[0])
 		b.custom_minimum_size = Vector2(210, 76)
-		b.add_theme_font_size_override("font_size", 26)
+		b.add_theme_font_size_override("font_size", UIScale.s(26))
 		b.pressed.connect(_on_quick.bind(entry[1]))
 		quick.add_child(b)
 
@@ -109,7 +109,7 @@ func _build_raise_panel() -> void:
 	var minus := Button.new()
 	minus.text = "−"
 	minus.custom_minimum_size = Vector2(88, 88)
-	minus.add_theme_font_size_override("font_size", 40)
+	minus.add_theme_font_size_override("font_size", UIScale.s(40))
 	minus.pressed.connect(_on_step.bind(-1))
 	slider_row.add_child(minus)
 	_slider = VSlider.new()
@@ -119,7 +119,7 @@ func _build_raise_panel() -> void:
 	var plus := Button.new()
 	plus.text = "＋"
 	plus.custom_minimum_size = Vector2(88, 88)
-	plus.add_theme_font_size_override("font_size", 40)
+	plus.add_theme_font_size_override("font_size", UIScale.s(40))
 	plus.pressed.connect(_on_step.bind(1))
 	slider_row.add_child(plus)
 
@@ -129,13 +129,13 @@ func _build_raise_panel() -> void:
 	var cancel := Button.new()
 	cancel.text = tr("common_cancel")
 	cancel.custom_minimum_size = Vector2(210, 84)
-	cancel.add_theme_font_size_override("font_size", 28)
+	cancel.add_theme_font_size_override("font_size", UIScale.s(28))
 	cancel.pressed.connect(func() -> void: _raise_panel.visible = false)
 	confirm_row.add_child(cancel)
 	var ok := Button.new()
 	ok.text = tr("common_confirm")
 	ok.custom_minimum_size = Vector2(210, 84)
-	ok.add_theme_font_size_override("font_size", 28)
+	ok.add_theme_font_size_override("font_size", UIScale.s(28))
 	ok.pressed.connect(_on_confirm_raise)
 	confirm_row.add_child(ok)
 	_raise_panel.visible = false
@@ -152,7 +152,7 @@ func _build_confirm_panel() -> void:
 	_confirm_panel.add_child(vbox)
 	_confirm_label = Label.new()
 	_confirm_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_confirm_label.add_theme_font_size_override("font_size", 30)
+	_confirm_label.add_theme_font_size_override("font_size", UIScale.s(30))
 	vbox.add_child(_confirm_label)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -161,13 +161,13 @@ func _build_confirm_panel() -> void:
 	var no := Button.new()
 	no.text = tr("common_cancel")
 	no.custom_minimum_size = Vector2(300, 88)
-	no.add_theme_font_size_override("font_size", 30)
+	no.add_theme_font_size_override("font_size", UIScale.s(30))
 	no.pressed.connect(func() -> void: _confirm_panel.visible = false)
 	row.add_child(no)
 	var yes := Button.new()
 	yes.text = tr("common_confirm")
 	yes.custom_minimum_size = Vector2(300, 88)
-	yes.add_theme_font_size_override("font_size", 30)
+	yes.add_theme_font_size_override("font_size", UIScale.s(30))
 	yes.pressed.connect(_on_confirmed)
 	row.add_child(yes)
 	_confirm_panel.visible = false
@@ -181,17 +181,17 @@ func _build_preselect_row() -> void:
 	add_child(row)
 	_pre_check_fold = CheckBox.new()
 	_pre_check_fold.text = tr("table_preselect_check_fold")
-	_pre_check_fold.add_theme_font_size_override("font_size", 24)
+	_pre_check_fold.add_theme_font_size_override("font_size", UIScale.s(24))
 	_pre_check_fold.toggled.connect(_on_preselect_toggle.bind("check_fold"))
 	row.add_child(_pre_check_fold)
 	_pre_check = CheckBox.new()
 	_pre_check.text = tr("table_preselect_check")
-	_pre_check.add_theme_font_size_override("font_size", 24)
+	_pre_check.add_theme_font_size_override("font_size", UIScale.s(24))
 	_pre_check.toggled.connect(_on_preselect_toggle.bind("check"))
 	row.add_child(_pre_check)
 	_pre_call_any = CheckBox.new()
 	_pre_call_any.text = tr("table_preselect_call_any")
-	_pre_call_any.add_theme_font_size_override("font_size", 24)
+	_pre_call_any.add_theme_font_size_override("font_size", UIScale.s(24))
 	_pre_call_any.toggled.connect(_on_preselect_toggle.bind("call_any"))
 	row.add_child(_pre_call_any)
 

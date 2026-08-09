@@ -5,6 +5,7 @@ extends Control
 
 signal back_pressed
 signal emote_pressed
+signal menu_pressed
 
 ## AI 座位（引擎座位 1..5）的弧形排位（基准 1080×2340）
 const SEAT_POSITIONS := {
@@ -62,20 +63,26 @@ func _build_top_bar() -> void:
 	var back := Button.new()
 	back.text = "‹ %s" % tr("common_back")
 	back.custom_minimum_size = Vector2(190, 76)
-	back.add_theme_font_size_override("font_size", 30)
+	back.add_theme_font_size_override("font_size", UIScale.s(30))
 	back.pressed.connect(func() -> void: back_pressed.emit())
 	bar.add_child(back)
 	_title_label = Label.new()
 	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_title_label.add_theme_font_size_override("font_size", 30)
+	_title_label.add_theme_font_size_override("font_size", UIScale.s(30))
 	bar.add_child(_title_label)
 	var emote := Button.new()
 	emote.text = "😀"
 	emote.custom_minimum_size = Vector2(90, 76)
-	emote.add_theme_font_size_override("font_size", 34)
+	emote.add_theme_font_size_override("font_size", UIScale.s(34))
 	emote.pressed.connect(func() -> void: emote_pressed.emit())
 	bar.add_child(emote)
+	var menu := Button.new()
+	menu.text = "☰"
+	menu.custom_minimum_size = Vector2(90, 76)
+	menu.add_theme_font_size_override("font_size", UIScale.s(34))
+	menu.pressed.connect(func() -> void: menu_pressed.emit())
+	bar.add_child(menu)
 
 
 func _build_opponent_seats() -> void:
@@ -100,7 +107,7 @@ func _build_center() -> void:
 	_pot_label.position = Vector2(0, 1200)
 	_pot_label.size = Vector2(1080, 40)
 	_pot_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_pot_label.add_theme_font_size_override("font_size", 30)
+	_pot_label.add_theme_font_size_override("font_size", UIScale.s(30))
 	_pot_label.add_theme_color_override("font_color", Color(1.0, 0.9, 0.5))
 	add_child(_pot_label)
 
@@ -124,14 +131,14 @@ func _build_hero_zone() -> void:
 	_hero_bet_label.position = Vector2(0, 1290)
 	_hero_bet_label.size = Vector2(1080, 36)
 	_hero_bet_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hero_bet_label.add_theme_font_size_override("font_size", 26)
+	_hero_bet_label.add_theme_font_size_override("font_size", UIScale.s(26))
 	_hero_bet_label.add_theme_color_override("font_color", Color(0.95, 0.75, 0.2))
 	add_child(_hero_bet_label)
 	# 实时最佳牌型提示（R-7.5.1，可在设置关闭——空文本即隐藏）
 	_hand_hint = Label.new()
 	_hand_hint.position = Vector2(660, 1440)
 	_hand_hint.size = Vector2(400, 40)
-	_hand_hint.add_theme_font_size_override("font_size", 28)
+	_hand_hint.add_theme_font_size_override("font_size", UIScale.s(28))
 	_hand_hint.add_theme_color_override("font_color", Color(0.75, 0.95, 0.8))
 	add_child(_hand_hint)
 
@@ -145,14 +152,14 @@ func _build_overlays() -> void:
 	_banner_label.position = Vector2(0, 830)
 	_banner_label.size = Vector2(1080, 60)
 	_banner_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_banner_label.add_theme_font_size_override("font_size", 42)
+	_banner_label.add_theme_font_size_override("font_size", UIScale.s(42))
 	_banner_label.add_theme_color_override("font_color", Color(1, 0.95, 0.6))
 	add_child(_banner_label)
 	_toast_label = Label.new()
 	_toast_label.position = Vector2(0, 1830)
 	_toast_label.size = Vector2(1080, 44)
 	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_toast_label.add_theme_font_size_override("font_size", 28)
+	_toast_label.add_theme_font_size_override("font_size", UIScale.s(28))
 	_toast_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.9))
 	add_child(_toast_label)
 
@@ -168,9 +175,10 @@ func set_pot(main_amount: int, side_amounts: Array = []) -> void:
 	if main_amount <= 0 and side_amounts.is_empty():
 		_pot_label.text = ""
 		return
+	# R-7.2.2：有边池时分行显示「主池 / 边池1…」
 	var text := "%s %s" % [tr("table_pot"), GameData.format_chips(main_amount)]
 	for i in side_amounts.size():
-		text += " · %s%d %s" % [tr("table_side_pot"), i + 1, GameData.format_chips(side_amounts[i])]
+		text += "\n%s%d %s" % [tr("table_side_pot"), i + 1, GameData.format_chips(side_amounts[i])]
 	_pot_label.text = text
 
 
@@ -225,7 +233,7 @@ func throw_emote(icon: String, from_seat: int, to_seat: int) -> void:
 		return
 	var flying := Label.new()
 	flying.text = icon
-	flying.add_theme_font_size_override("font_size", 60)
+	flying.add_theme_font_size_override("font_size", UIScale.s(60))
 	flying.position = seats[from_seat].position + Vector2(90, 40)
 	add_child(flying)
 	var target: Vector2 = seats[to_seat].position + Vector2(90, 40)

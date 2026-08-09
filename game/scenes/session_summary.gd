@@ -57,13 +57,17 @@ func _build_card(net: int, hands: int, duration: int, best_category: int) -> Con
 	var title := Label.new()
 	title.text = tr("session_title")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 44)
+	title.add_theme_font_size_override("font_size", UIScale.s(44))
 	title.add_theme_color_override("font_color", TEXT_COLOR)
 	content.add_child(title)
 
 	content.add_child(_build_net_block(net))
 	content.add_child(_build_stat_row("session_hands", str(hands)))
 	content.add_child(_build_stat_row("session_duration", _format_duration(duration)))
+	# PRD 7.1 清单：获得 XP 与连胜
+	var params := SceneRouter.params
+	content.add_child(_build_stat_row("session_xp", "+%d" % int(params.get("xp_gained", 0))))
+	content.add_child(_build_stat_row("session_streak", str(int(params.get("win_streak", 0)))))
 	if best_category > 0:
 		content.add_child(_build_stat_row(
 			"session_best_hand", tr(HandRank.NAME_KEYS[best_category])))
@@ -72,7 +76,7 @@ func _build_card(net: int, hands: int, duration: int, best_category: int) -> Con
 	var button := Button.new()
 	button.text = tr("session_back_lobby")
 	button.custom_minimum_size = Vector2(0, MIN_TOUCH + 12)
-	button.add_theme_font_size_override("font_size", 32)
+	button.add_theme_font_size_override("font_size", UIScale.s(32))
 	button.pressed.connect(_on_back_pressed)
 	content.add_child(button)
 
@@ -86,14 +90,14 @@ func _build_net_block(net: int) -> Control:
 	var label := Label.new()
 	label.text = tr("session_net")
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", 26)
+	label.add_theme_font_size_override("font_size", UIScale.s(26))
 	label.add_theme_color_override("font_color", MUTED_COLOR)
 	box.add_child(label)
 
 	var value := Label.new()
 	value.text = _signed_chips_exact(net)
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	value.add_theme_font_size_override("font_size", 68)
+	value.add_theme_font_size_override("font_size", UIScale.s(68))
 	value.add_theme_color_override(
 		"font_color", POSITIVE_COLOR if net >= 0 else NEGATIVE_COLOR)
 	box.add_child(value)
@@ -108,14 +112,14 @@ func _build_stat_row(label_key: String, value_text: String) -> Control:
 	var label := Label.new()
 	label.text = tr(label_key)
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label.add_theme_font_size_override("font_size", 28)
+	label.add_theme_font_size_override("font_size", UIScale.s(28))
 	label.add_theme_color_override("font_color", MUTED_COLOR)
 	row.add_child(label)
 
 	var value := Label.new()
 	value.text = value_text
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	value.add_theme_font_size_override("font_size", 28)
+	value.add_theme_font_size_override("font_size", UIScale.s(28))
 	value.add_theme_color_override("font_color", TEXT_COLOR)
 	row.add_child(value)
 

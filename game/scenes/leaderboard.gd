@@ -40,7 +40,7 @@ func _build_top_bar() -> void:
 	var back := Button.new()
 	back.text = "‹ %s" % tr("common_back")
 	back.custom_minimum_size = Vector2(196, 92)
-	back.add_theme_font_size_override("font_size", 30)
+	back.add_theme_font_size_override("font_size", UIScale.s(30))
 	back.pressed.connect(_on_back_pressed)
 	bar.add_child(back)
 
@@ -49,7 +49,7 @@ func _build_top_bar() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", 36)
+	title.add_theme_font_size_override("font_size", UIScale.s(36))
 	bar.add_child(title)
 
 	# 与返回按钮等宽的占位，使标题真正居中（R-7 通用页头布局）
@@ -131,13 +131,13 @@ func _build_stat_card(title_key: String, value_text: String, value_color: Color)
 	var title := Label.new()
 	title.text = tr(title_key)
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	title.add_theme_font_size_override("font_size", 26)
+	title.add_theme_font_size_override("font_size", UIScale.s(26))
 	title.add_theme_color_override("font_color", Color(0.75, 0.78, 0.85))
 	vbox.add_child(title)
 
 	var value := Label.new()
 	value.text = value_text
-	value.add_theme_font_size_override("font_size", 44)
+	value.add_theme_font_size_override("font_size", UIScale.s(44))
 	value.add_theme_color_override("font_color", value_color)
 	vbox.add_child(value)
 
@@ -152,7 +152,7 @@ func _build_hand_type_section(parent: VBoxContainer) -> void:
 
 	var title := Label.new()
 	title.text = tr("leaderboard_hand_types")
-	title.add_theme_font_size_override("font_size", 32)
+	title.add_theme_font_size_override("font_size", UIScale.s(32))
 	title.add_theme_color_override("font_color", GOLD)
 	section.add_child(title)
 
@@ -180,13 +180,13 @@ func _build_hand_type_row(name_key: String, count: int) -> PanelContainer:
 	name_label.text = tr(name_key)
 	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_label.add_theme_font_size_override("font_size", 28)
+	name_label.add_theme_font_size_override("font_size", UIScale.s(28))
 	row.add_child(name_label)
 
 	var count_label := Label.new()
 	count_label.text = "× %d" % count
 	count_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	count_label.add_theme_font_size_override("font_size", 28)
+	count_label.add_theme_font_size_override("font_size", UIScale.s(28))
 	count_label.add_theme_color_override("font_color", Color(0.7, 0.9, 1.0))
 	row.add_child(count_label)
 

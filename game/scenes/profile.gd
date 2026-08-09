@@ -52,7 +52,7 @@ func _build_top_bar() -> float:
 	var back := Button.new()
 	back.text = "‹ %s" % tr("common_back")
 	back.custom_minimum_size = Vector2(190, MIN_TOUCH)
-	back.add_theme_font_size_override("font_size", 30)
+	back.add_theme_font_size_override("font_size", UIScale.s(30))
 	back.pressed.connect(func() -> void: SceneRouter.goto("lobby"))
 	bar.add_child(back)
 
@@ -60,7 +60,7 @@ func _build_top_bar() -> float:
 	title.text = tr("profile_title")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", 34)
+	title.add_theme_font_size_override("font_size", UIScale.s(34))
 	title.add_theme_color_override("font_color", TEXT_COLOR)
 	bar.add_child(title)
 
@@ -135,7 +135,7 @@ func _build_identity_block() -> Control:
 	avatar_icon.set_anchors_preset(Control.PRESET_FULL_RECT)
 	avatar_icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	avatar_icon.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	avatar_icon.add_theme_font_size_override("font_size", 120)
+	avatar_icon.add_theme_font_size_override("font_size", UIScale.s(120))
 	avatar_panel.add_child(avatar_icon)
 
 	var nickname_center := CenterContainer.new()
@@ -146,7 +146,7 @@ func _build_identity_block() -> Control:
 	_nickname_edit.max_length = 20
 	_nickname_edit.custom_minimum_size = Vector2(460, MIN_TOUCH)
 	_nickname_edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_nickname_edit.add_theme_font_size_override("font_size", 30)
+	_nickname_edit.add_theme_font_size_override("font_size", UIScale.s(30))
 	_nickname_edit.text_submitted.connect(func(_t: String) -> void:
 		_commit_nickname(_nickname_edit.text)
 		_nickname_edit.release_focus())
@@ -178,7 +178,7 @@ func _build_level_block() -> Control:
 
 	_level_label = Label.new()
 	_level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_level_label.add_theme_font_size_override("font_size", 32)
+	_level_label.add_theme_font_size_override("font_size", UIScale.s(32))
 	_level_label.add_theme_color_override("font_color", ACCENT_COLOR)
 	box.add_child(_level_label)
 
@@ -203,7 +203,7 @@ func _build_level_block() -> Control:
 
 	_xp_text_label = Label.new()
 	_xp_text_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_xp_text_label.add_theme_font_size_override("font_size", 22)
+	_xp_text_label.add_theme_font_size_override("font_size", UIScale.s(22))
 	_xp_text_label.add_theme_color_override("font_color", MUTED_COLOR)
 	box.add_child(_xp_text_label)
 
@@ -230,7 +230,7 @@ func _build_stats_panel() -> Control:
 
 	var title := Label.new()
 	title.text = tr("profile_stats")
-	title.add_theme_font_size_override("font_size", 28)
+	title.add_theme_font_size_override("font_size", UIScale.s(28))
 	title.add_theme_color_override("font_color", TEXT_COLOR)
 	content.add_child(title)
 
@@ -252,13 +252,13 @@ func _make_stat_row(label_key: String) -> Control:
 	var label := Label.new()
 	label.text = tr(label_key)
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label.add_theme_font_size_override("font_size", 26)
+	label.add_theme_font_size_override("font_size", UIScale.s(26))
 	label.add_theme_color_override("font_color", MUTED_COLOR)
 	row.add_child(label)
 
 	var value := Label.new()
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	value.add_theme_font_size_override("font_size", 26)
+	value.add_theme_font_size_override("font_size", UIScale.s(26))
 	value.add_theme_color_override("font_color", TEXT_COLOR)
 	row.add_child(value)
 
@@ -318,7 +318,7 @@ func _build_per_level_panel() -> Control:
 
 	var title := Label.new()
 	title.text = tr("stats_per_level")
-	title.add_theme_font_size_override("font_size", 28)
+	title.add_theme_font_size_override("font_size", UIScale.s(28))
 	title.add_theme_color_override("font_color", TEXT_COLOR)
 	content.add_child(title)
 
@@ -330,14 +330,14 @@ func _build_per_level_panel() -> Control:
 	hands_header.text = tr("session_hands")
 	hands_header.custom_minimum_size = Vector2(140, 0)
 	hands_header.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	hands_header.add_theme_font_size_override("font_size", 20)
+	hands_header.add_theme_font_size_override("font_size", UIScale.s(20))
 	hands_header.add_theme_color_override("font_color", MUTED_COLOR)
 	header.add_child(hands_header)
 	var profit_header := Label.new()
 	profit_header.text = tr("stats_total_profit")
 	profit_header.custom_minimum_size = Vector2(180, 0)
 	profit_header.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	profit_header.add_theme_font_size_override("font_size", 20)
+	profit_header.add_theme_font_size_override("font_size", UIScale.s(20))
 	profit_header.add_theme_color_override("font_color", MUTED_COLOR)
 	header.add_child(profit_header)
 	content.add_child(header)
@@ -355,21 +355,21 @@ func _make_level_row(table_def: Dictionary) -> Control:
 	var name_label := Label.new()
 	name_label.text = tr(String(table_def["name_key"]))
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_label.add_theme_font_size_override("font_size", 26)
+	name_label.add_theme_font_size_override("font_size", UIScale.s(26))
 	name_label.add_theme_color_override("font_color", TEXT_COLOR)
 	row.add_child(name_label)
 
 	var hands_label := Label.new()
 	hands_label.custom_minimum_size = Vector2(140, 0)
 	hands_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	hands_label.add_theme_font_size_override("font_size", 26)
+	hands_label.add_theme_font_size_override("font_size", UIScale.s(26))
 	hands_label.add_theme_color_override("font_color", TEXT_COLOR)
 	row.add_child(hands_label)
 
 	var profit_label := Label.new()
 	profit_label.custom_minimum_size = Vector2(180, 0)
 	profit_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	profit_label.add_theme_font_size_override("font_size", 26)
+	profit_label.add_theme_font_size_override("font_size", UIScale.s(26))
 	row.add_child(profit_label)
 
 	_per_level_rows[String(table_def["id"])] = {"hands": hands_label, "profit": profit_label}

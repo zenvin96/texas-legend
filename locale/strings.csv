@@ -204,3 +204,9 @@ ftue_step_actions,"Your action buttons: Fold, Check/Call, and Bet/Raise. The tim
 ftue_step_button,"The Ⓓ marks the dealer button. It moves clockwise every hand and decides acting order.",Ⓓ 是庄家钮，每手顺时针移动，决定行动顺序。
 fairness_title,Fair Dealing,发牌公平性
 fairness_text,"Each hand the full deck order is fixed after one shuffle; dealing never changes based on anyone's actions. AI opponents never see your cards or the deck. Replays let you verify every hand.",每手开局整副牌序一次性确定；发牌不因任何人的行动改变；AI 永远看不到你的底牌和未发的牌；手牌回放可复验全过程。
+session_xp,XP Gained,获得 XP
+session_streak,Win Streak,当前连胜
+table_topup_to,Top up to {amount},补码至 {amount}
+table_topup_pending,Top-up applies next hand,补码将于下一手生效
+settings_hand_hint,Hand Hint,实时牌型提示
+settings_winner_highlight,Winner Highlight,获胜高亮播报

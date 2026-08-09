@@ -100,7 +100,7 @@ func _build_top_bar() -> void:
 	title.position = Vector2(0, 24 + _safe_top)
 	title.size = Vector2(1080, 60)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 42)
+	title.add_theme_font_size_override("font_size", UIScale.s(42))
 	title.add_theme_color_override("font_color", Color(1, 1, 1))
 	add_child(title)
 
@@ -113,14 +113,14 @@ func _build_top_bar() -> void:
 	_balance_label = Label.new()
 	_balance_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_balance_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_balance_label.add_theme_font_size_override("font_size", 32)
+	_balance_label.add_theme_font_size_override("font_size", UIScale.s(32))
 	_balance_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))
 	row.add_child(_balance_label)
 	_update_balance_label()
 
 	_daily_button = Button.new()
 	_daily_button.custom_minimum_size = Vector2(280, 92)
-	_daily_button.add_theme_font_size_override("font_size", 27)
+	_daily_button.add_theme_font_size_override("font_size", UIScale.s(27))
 	_daily_button.pressed.connect(_on_daily_button_pressed)
 	row.add_child(_daily_button)
 
@@ -181,7 +181,7 @@ func _build_table_card(level_def: Dictionary) -> Control:
 
 	var name_label := Label.new()
 	name_label.text = tr(String(level_def["name_key"]))
-	name_label.add_theme_font_size_override("font_size", 34)
+	name_label.add_theme_font_size_override("font_size", UIScale.s(34))
 	name_label.add_theme_color_override(
 		"font_color", Color(1, 1, 1) if unlocked else Color(0.55, 0.55, 0.58))
 	vbox.add_child(name_label)
@@ -191,7 +191,7 @@ func _build_table_card(level_def: Dictionary) -> Control:
 		tr("table_sb"), GameData.format_chips(int(level_def["sb"])),
 		tr("table_bb"), GameData.format_chips(int(level_def["bb"])),
 	]
-	blinds_label.add_theme_font_size_override("font_size", 26)
+	blinds_label.add_theme_font_size_override("font_size", UIScale.s(26))
 	blinds_label.add_theme_color_override(
 		"font_color", Color(0.85, 0.85, 0.85) if unlocked else Color(0.5, 0.5, 0.52))
 	vbox.add_child(blinds_label)
@@ -201,7 +201,7 @@ func _build_table_card(level_def: Dictionary) -> Control:
 		tr("lobby_buy_in"), GameData.format_chips(int(level_def["buy_in_min"])),
 		GameData.format_chips(int(level_def["buy_in_max"])),
 	]
-	buyin_label.add_theme_font_size_override("font_size", 24)
+	buyin_label.add_theme_font_size_override("font_size", UIScale.s(24))
 	buyin_label.add_theme_color_override(
 		"font_color", Color(0.7, 0.85, 0.75) if unlocked else Color(0.48, 0.48, 0.5))
 	vbox.add_child(buyin_label)
@@ -216,7 +216,7 @@ func _build_table_card(level_def: Dictionary) -> Control:
 		var hint := Label.new()
 		hint.text = tr("lobby_locked_hint").format(
 			{"amount": GameData.format_chips(int(level_def["unlock_balance"]))})
-		hint.add_theme_font_size_override("font_size", 22)
+		hint.add_theme_font_size_override("font_size", UIScale.s(22))
 		hint.add_theme_color_override("font_color", Color(0.95, 0.65, 0.35))
 		vbox.add_child(hint)
 		var bar := ProgressBar.new()
@@ -248,7 +248,7 @@ func _build_bottom_nav() -> void:
 		btn.text = tr(key)
 		btn.clip_text = true
 		btn.custom_minimum_size = Vector2(336, 100)
-		btn.add_theme_font_size_override("font_size", 26)
+		btn.add_theme_font_size_override("font_size", UIScale.s(26))
 		btn.pressed.connect(_on_nav_pressed.bind(scene_name))
 		grid.add_child(btn)
 
@@ -266,7 +266,7 @@ func _build_toast() -> void:
 	_toast_label.position = Vector2(0, LIST_TOP + _safe_top - 10.0)
 	_toast_label.size = Vector2(1080, 50)
 	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_toast_label.add_theme_font_size_override("font_size", 28)
+	_toast_label.add_theme_font_size_override("font_size", UIScale.s(28))
 	_toast_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.95))
 	add_child(_toast_label)
 
@@ -328,7 +328,7 @@ func _build_daily_popup() -> void:
 	var title := Label.new()
 	title.text = tr("daily_title")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 36)
+	title.add_theme_font_size_override("font_size", UIScale.s(36))
 	vbox.add_child(title)
 
 	_daily_rows_box = VBoxContainer.new()
@@ -339,20 +339,20 @@ func _build_daily_popup() -> void:
 	streak_hint.text = tr("daily_streak_hint")
 	streak_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	streak_hint.autowrap_mode = TextServer.AUTOWRAP_WORD
-	streak_hint.add_theme_font_size_override("font_size", 22)
+	streak_hint.add_theme_font_size_override("font_size", UIScale.s(22))
 	streak_hint.add_theme_color_override("font_color", Color(0.75, 0.78, 0.82))
 	vbox.add_child(streak_hint)
 
 	_daily_claim_button = Button.new()
 	_daily_claim_button.custom_minimum_size = Vector2(0, 96)
-	_daily_claim_button.add_theme_font_size_override("font_size", 30)
+	_daily_claim_button.add_theme_font_size_override("font_size", UIScale.s(30))
 	_daily_claim_button.pressed.connect(_on_daily_claim_pressed)
 	vbox.add_child(_daily_claim_button)
 
 	var close_btn := Button.new()
 	close_btn.text = tr("common_close")
 	close_btn.custom_minimum_size = Vector2(0, 88)
-	close_btn.add_theme_font_size_override("font_size", 28)
+	close_btn.add_theme_font_size_override("font_size", UIScale.s(28))
 	close_btn.pressed.connect(func() -> void: _daily_overlay.visible = false)
 	vbox.add_child(close_btn)
 
@@ -388,12 +388,12 @@ func _build_daily_row(day: int, amount: int, is_current: bool) -> PanelContainer
 	day_label.text = tr("daily_day").format({"day": day})
 	day_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	day_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	day_label.add_theme_font_size_override("font_size", 26)
+	day_label.add_theme_font_size_override("font_size", UIScale.s(26))
 	hbox.add_child(day_label)
 	var amount_label := Label.new()
 	amount_label.text = GameData.format_chips(amount)
 	amount_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	amount_label.add_theme_font_size_override("font_size", 26)
+	amount_label.add_theme_font_size_override("font_size", UIScale.s(26))
 	amount_label.add_theme_color_override(
 		"font_color", Color(1.0, 0.95, 0.5) if is_current else Color(1.0, 0.85, 0.4))
 	hbox.add_child(amount_label)
@@ -471,19 +471,19 @@ func _build_buyin_popup() -> void:
 	_buyin_title = Label.new()
 	_buyin_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_buyin_title.autowrap_mode = TextServer.AUTOWRAP_WORD
-	_buyin_title.add_theme_font_size_override("font_size", 32)
+	_buyin_title.add_theme_font_size_override("font_size", UIScale.s(32))
 	vbox.add_child(_buyin_title)
 
 	var buyin_caption := Label.new()
 	buyin_caption.text = tr("lobby_buy_in")
 	buyin_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	buyin_caption.add_theme_font_size_override("font_size", 24)
+	buyin_caption.add_theme_font_size_override("font_size", UIScale.s(24))
 	buyin_caption.add_theme_color_override("font_color", Color(0.75, 0.78, 0.82))
 	vbox.add_child(buyin_caption)
 
 	_buyin_amount_label = Label.new()
 	_buyin_amount_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_buyin_amount_label.add_theme_font_size_override("font_size", 46)
+	_buyin_amount_label.add_theme_font_size_override("font_size", UIScale.s(46))
 	_buyin_amount_label.add_theme_color_override("font_color", Color(1.0, 0.9, 0.5))
 	vbox.add_child(_buyin_amount_label)
 
@@ -494,20 +494,20 @@ func _build_buyin_popup() -> void:
 
 	_buyin_topup_check = CheckBox.new()
 	_buyin_topup_check.text = tr("lobby_auto_topup")
-	_buyin_topup_check.add_theme_font_size_override("font_size", 27)
+	_buyin_topup_check.add_theme_font_size_override("font_size", UIScale.s(27))
 	vbox.add_child(_buyin_topup_check)
 
 	_buyin_hint_label = Label.new()
 	_buyin_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_buyin_hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD
-	_buyin_hint_label.add_theme_font_size_override("font_size", 24)
+	_buyin_hint_label.add_theme_font_size_override("font_size", UIScale.s(24))
 	_buyin_hint_label.add_theme_color_override("font_color", Color(1.0, 0.6, 0.45))
 	vbox.add_child(_buyin_hint_label)
 
 	_buyin_claim_button = Button.new()
 	_buyin_claim_button.text = tr("bankruptcy_claim")
 	_buyin_claim_button.custom_minimum_size = Vector2(0, 92)
-	_buyin_claim_button.add_theme_font_size_override("font_size", 28)
+	_buyin_claim_button.add_theme_font_size_override("font_size", UIScale.s(28))
 	_buyin_claim_button.pressed.connect(_on_bankruptcy_claim_pressed)
 	vbox.add_child(_buyin_claim_button)
 
@@ -518,14 +518,14 @@ func _build_buyin_popup() -> void:
 	cancel_btn.text = tr("common_cancel")
 	cancel_btn.custom_minimum_size = Vector2(0, 92)
 	cancel_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cancel_btn.add_theme_font_size_override("font_size", 28)
+	cancel_btn.add_theme_font_size_override("font_size", UIScale.s(28))
 	cancel_btn.pressed.connect(_close_buyin_popup)
 	btn_row.add_child(cancel_btn)
 	_buyin_sit_button = Button.new()
 	_buyin_sit_button.text = tr("lobby_sit_down")
 	_buyin_sit_button.custom_minimum_size = Vector2(0, 92)
 	_buyin_sit_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_buyin_sit_button.add_theme_font_size_override("font_size", 28)
+	_buyin_sit_button.add_theme_font_size_override("font_size", UIScale.s(28))
 	_buyin_sit_button.pressed.connect(_on_sit_down_pressed)
 	btn_row.add_child(_buyin_sit_button)
 
