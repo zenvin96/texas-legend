@@ -6,7 +6,8 @@ extends HBoxContainer
 ## 它会掉回引擎默认外观，是全 App 最扎眼的「未加工」控件；
 ## 而且手机上点开下拉再选一次，不如三四个直接可点的段位。
 
-const SEGMENT_HEIGHT := 96.0
+## 与九宫格按钮贴图等高，纵向渐变才不会被挤扁
+const SEGMENT_HEIGHT := 112.0
 
 var _buttons: Array[GoldButton] = []
 var _on_select: Callable

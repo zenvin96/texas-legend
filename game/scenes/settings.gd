@@ -3,11 +3,14 @@ extends Control
 ## 设置页（PRD 7.7）：音量分轨、触觉、左右手、四色牌、屏幕常亮、语言、动画速度、
 ## 行动倒计时、大字号、重看引导、隐私政策/免责声明/发牌公平性、版本号。
 ## 所有控件初值来自 SettingsManager.get_value；改值即经 SettingsManager.set_value 落盘。
+##
+## 版式：四个 GoldPanel 分组（音频 / 玩法 / 显示 / 关于）。
+## 改造前是十六行裸标签直接贴在纯色底上，没有任何层次。
 
 const ROW_MIN_HEIGHT := 116.0
-const CONTROL_MIN_HEIGHT := 96.0
-const LABEL_FONT_SIZE := UIScale.BODY
-const CONTROL_FONT_SIZE := UIScale.LABEL
+## 九宫格按钮贴图原高 112；低于这个值上下各 40px 的边距会把渐变挤扁
+const CONTROL_MIN_HEIGHT := 112.0
+const GROUP_ICON_BOX := 48.0
 
 ## [tr_key, anim_speed 取值]（R-7.4.3）
 const ANIM_SPEED_OPTIONS := [
@@ -18,118 +21,103 @@ const ANIM_SPEED_OPTIONS := [
 ## 行动倒计时候选秒数，0 = 关闭（R-3.9.3）
 const TIMEOUT_OPTIONS := [15, 30, 60, 0]
 
-var _content: VBoxContainer
-var _info_dialog: AcceptDialog
+const LANGUAGE_CODES := ["zh_CN", "en"]
+## 语言选择器条目按惯例以本族语自称展示，不随界面语言翻译
+const LANGUAGE_LABELS := ["中文", "English"]
+
+var _dialog_overlay: Control
 
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	_build_background()
-	_build_top_bar()
-	_build_content()
-	_build_overlays()
 
+	var shell := PageShell.make(tr("settings_title"), "settings")
+	add_child(shell)
+	shell.body.add_theme_constant_override("separation", 26)
 
-func _build_background() -> void:
-	var bg := ColorRect.new()
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0.08, 0.1, 0.09)
-	add_child(bg)
+	var audio := _add_group(shell.body, "settings_group_audio", "music")
+	_add_slider_row(audio, "settings_bgm", "bgm_volume")
+	_add_slider_row(audio, "settings_sfx", "sfx_volume")
+	_add_toggle_row(audio, "settings_haptics", "haptics_enabled")
 
+	var gameplay := _add_group(shell.body, "settings_group_gameplay", "cards")
+	_add_anim_speed_row(gameplay)
+	_add_timeout_row(gameplay)
+	_add_toggle_row(gameplay, "settings_left_handed", "left_handed")
+	_add_toggle_row(gameplay, "settings_hand_hint", "show_hand_hint")
+	_add_toggle_row(gameplay, "settings_winner_highlight", "show_winner_highlight")
+	_add_button_row(gameplay, "settings_replay_ftue", _on_replay_ftue_pressed)
 
-func _safe_top() -> float:
-	# 刘海/圆角安全区下移顶栏（R-15.3）；桌面窗口恒为 0
-	return PokerStyle.safe_top()
+	var display := _add_group(shell.body, "settings_group_display", "settings")
+	_add_language_row(display)
+	_add_toggle_row(display, "settings_four_color", "four_color_deck")
+	_add_text_scale_row(display)
+	_add_toggle_row(display, "settings_keep_screen", "keep_screen_on")
 
-
-func _build_top_bar() -> void:
-	var top := _safe_top()
-	var bar := HBoxContainer.new()
-	bar.position = Vector2(20, 16 + top)
-	bar.size = Vector2(1040, 120)
-	add_child(bar)
-	var back := Button.new()
-	back.text = "‹ %s" % tr("common_back")
-	back.custom_minimum_size = Vector2(250, CONTROL_MIN_HEIGHT)
-	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	back.add_theme_font_size_override("font_size", UIScale.s(UIScale.BODY))
-	back.pressed.connect(func() -> void: SceneRouter.goto("lobby"))
-	bar.add_child(back)
-	var title := Label.new()
-	title.text = tr("settings_title")
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	PokerType.apply(title, PokerType.title())
-	title.add_theme_font_size_override("font_size", UIScale.s(UIScale.TITLE))
-	bar.add_child(title)
-	var spacer := Control.new()
-	spacer.custom_minimum_size = Vector2(250, CONTROL_MIN_HEIGHT)
-	bar.add_child(spacer)
-
-
-func _build_content() -> void:
-	var top := _safe_top()
-	var scroll := ScrollContainer.new()
-	scroll.position = Vector2(0, 152 + top)
-	scroll.size = Vector2(1080, 2340 - 152 - top - 24)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	add_child(scroll)
-
-	var margin := MarginContainer.new()
-	margin.custom_minimum_size = Vector2(1080, 0)
-	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	margin.add_theme_constant_override("margin_left", 24)
-	margin.add_theme_constant_override("margin_right", 24)
-	margin.add_theme_constant_override("margin_top", 16)
-	margin.add_theme_constant_override("margin_bottom", 40)
-	scroll.add_child(margin)
-
-	_content = VBoxContainer.new()
-	_content.add_theme_constant_override("separation", 30)
-	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	margin.add_child(_content)
-
-	_add_slider_row("settings_bgm", "bgm_volume")
-	_add_slider_row("settings_sfx", "sfx_volume")
-	_add_toggle_row("settings_haptics", "haptics_enabled")
-	_add_toggle_row("settings_left_handed", "left_handed")
-	_add_toggle_row("settings_four_color", "four_color_deck")
-	_add_toggle_row("settings_keep_screen", "keep_screen_on")
-	_add_language_row()
-	_add_anim_speed_row()
-	_add_timeout_row()
-	_add_text_scale_row()
-	_add_toggle_row("settings_hand_hint", "show_hand_hint")
-	_add_toggle_row("settings_winner_highlight", "show_winner_highlight")
-	_add_button_row("settings_replay_ftue", _on_replay_ftue_pressed)
-	_add_button_row(
-		"settings_privacy",
+	var about := _add_group(shell.body, "settings_group_about", "info")
+	_add_button_row(about, "settings_privacy",
 		func() -> void: _show_dialog("settings_privacy", "settings_privacy_text"))
-	_add_button_row(
-		"settings_disclaimer",
+	_add_button_row(about, "settings_disclaimer",
 		func() -> void: _show_dialog("settings_disclaimer", "disclaimer_full"))
-	_add_button_row(
-		"fairness_title",
+	_add_button_row(about, "fairness_title",
 		func() -> void: _show_dialog("fairness_title", "fairness_text"))
-	_add_version_label()
+	_add_version_label(about)
+
+
+## —— 分组外壳 ——
+
+
+func _add_group(parent: VBoxContainer, title_key: String, icon: String) -> VBoxContainer:
+	var panel := GoldPanel.new()
+	panel.padding = 26
+	parent.add_child(panel)
+
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 14)
+	panel.add_child(content)
+
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 12)
+	head.add_child(PokerSkin.icon_rect(icon, GROUP_ICON_BOX))
+	head.add_child(PokerStyle.body_label(
+		tr(title_key), UIScale.HEAD, PokerStyle.GOLD_BRIGHT))
+	content.add_child(head)
+	content.add_child(PokerStyle.ornament(PageShell.CONTENT_W - 240))
+
+	return content
 
 
 func _row_label(text: String) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_font_size_override("font_size", UIScale.s(LABEL_FONT_SIZE))
+	var label := PokerStyle.body_label(text, UIScale.BODY, PokerStyle.IVORY)
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return label
 
 
-func _add_slider_row(label_key: String, setting_key: String) -> void:
+## 标签与控件同一行（开关这类窄控件）
+func _inline_row(parent: VBoxContainer, label_key: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.custom_minimum_size = Vector2(0, ROW_MIN_HEIGHT)
+	row.add_theme_constant_override("separation", 16)
+	parent.add_child(row)
+	row.add_child(_row_label(tr(label_key)))
+	return row
+
+
+## 标签在上、控件占满下一行（滑条与分段选择器）
+func _stacked_row(parent: VBoxContainer, label_key: String) -> VBoxContainer:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)
-	_content.add_child(box)
+	parent.add_child(box)
 	box.add_child(_row_label(tr(label_key)))
+	return box
+
+
+## —— 各类行 ——
+
+
+func _add_slider_row(parent: VBoxContainer, label_key: String, setting_key: String) -> void:
+	var box := _stacked_row(parent, label_key)
 	var slider := HSlider.new()
 	slider.min_value = 0.0
 	slider.max_value = 1.0
@@ -142,21 +130,15 @@ func _add_slider_row(label_key: String, setting_key: String) -> void:
 	box.add_child(slider)
 
 
-func _add_toggle_row(label_key: String, setting_key: String) -> void:
-	var row := HBoxContainer.new()
-	row.custom_minimum_size = Vector2(0, ROW_MIN_HEIGHT)
-	_content.add_child(row)
-	row.add_child(_row_label(tr(label_key)))
+func _add_toggle_row(parent: VBoxContainer, label_key: String, setting_key: String) -> void:
+	var row := _inline_row(parent, label_key)
 	row.add_child(PokerStyle.toggle_button(
 		bool(SettingsManager.get_value(setting_key)),
 		func(pressed: bool) -> void: SettingsManager.set_value(setting_key, pressed)))
 
 
-func _add_text_scale_row() -> void:
-	var row := HBoxContainer.new()
-	row.custom_minimum_size = Vector2(0, ROW_MIN_HEIGHT)
-	_content.add_child(row)
-	row.add_child(_row_label(tr("settings_text_scale")))
+func _add_text_scale_row(parent: VBoxContainer) -> void:
+	var row := _inline_row(parent, "settings_text_scale")
 	row.add_child(PokerStyle.toggle_button(
 		float(SettingsManager.get_value("text_scale")) > 1.0,
 		func(pressed: bool) -> void:
@@ -165,82 +147,58 @@ func _add_text_scale_row() -> void:
 			get_tree().reload_current_scene()))
 
 
-func _add_language_row() -> void:
-	var row := HBoxContainer.new()
-	row.custom_minimum_size = Vector2(0, ROW_MIN_HEIGHT)
-	_content.add_child(row)
-	row.add_child(_row_label(tr("settings_language")))
-	var option := OptionButton.new()
-	option.custom_minimum_size = Vector2(320, CONTROL_MIN_HEIGHT)
-	option.add_theme_font_size_override("font_size", UIScale.s(CONTROL_FONT_SIZE))
-	# 语言选择器条目按惯例以本族语自称展示（中文/English），不随界面语言翻译
-	option.add_item("中文", 0)
-	option.add_item("English", 1)
-	var codes := ["zh_CN", "en"]
-	var current := String(SettingsManager.get_value("language"))
-	option.selected = maxi(0, codes.find(current))
-	option.item_selected.connect(func(index: int) -> void:
-		SettingsManager.set_value("language", codes[index])
-		get_tree().reload_current_scene())
-	row.add_child(option)
+func _add_language_row(parent: VBoxContainer) -> void:
+	var box := _stacked_row(parent, "settings_language")
+	var current := LANGUAGE_CODES.find(String(SettingsManager.get_value("language")))
+	box.add_child(SegmentedControl.make(
+		LANGUAGE_LABELS, maxi(0, current),
+		func(index: int) -> void:
+			SettingsManager.set_value("language", LANGUAGE_CODES[index])
+			get_tree().reload_current_scene()))
 
 
-func _add_anim_speed_row() -> void:
-	var row := HBoxContainer.new()
-	row.custom_minimum_size = Vector2(0, ROW_MIN_HEIGHT)
-	_content.add_child(row)
-	row.add_child(_row_label(tr("settings_anim_speed")))
-	var option := OptionButton.new()
-	option.custom_minimum_size = Vector2(320, CONTROL_MIN_HEIGHT)
-	option.add_theme_font_size_override("font_size", UIScale.s(CONTROL_FONT_SIZE))
+func _add_anim_speed_row(parent: VBoxContainer) -> void:
+	var box := _stacked_row(parent, "settings_anim_speed")
+	var labels: Array = []
 	var values: Array[String] = []
 	for pair: Array in ANIM_SPEED_OPTIONS:
-		option.add_item(tr(String(pair[0])))
+		labels.append(tr(String(pair[0])))
 		values.append(String(pair[1]))
-	var current := String(SettingsManager.get_value("anim_speed"))
-	option.selected = maxi(0, values.find(current))
-	option.item_selected.connect(func(index: int) -> void:
-		SettingsManager.set_value("anim_speed", values[index]))
-	row.add_child(option)
+	var current := values.find(String(SettingsManager.get_value("anim_speed")))
+	box.add_child(SegmentedControl.make(
+		labels, maxi(0, current),
+		func(index: int) -> void:
+			SettingsManager.set_value("anim_speed", values[index])))
 
 
-func _add_timeout_row() -> void:
-	var row := HBoxContainer.new()
-	row.custom_minimum_size = Vector2(0, ROW_MIN_HEIGHT)
-	_content.add_child(row)
-	row.add_child(_row_label(tr("settings_timeout")))
-	var option := OptionButton.new()
-	option.custom_minimum_size = Vector2(320, CONTROL_MIN_HEIGHT)
-	option.add_theme_font_size_override("font_size", UIScale.s(CONTROL_FONT_SIZE))
+func _add_timeout_row(parent: VBoxContainer) -> void:
+	var box := _stacked_row(parent, "settings_timeout")
+	var labels: Array = []
 	for seconds: int in TIMEOUT_OPTIONS:
-		option.add_item(tr("settings_timeout_off") if seconds == 0 else str(seconds))
-	var current := int(SettingsManager.get_value("action_timeout"))
-	option.selected = maxi(0, TIMEOUT_OPTIONS.find(current))
-	option.item_selected.connect(func(index: int) -> void:
-		SettingsManager.set_value("action_timeout", TIMEOUT_OPTIONS[index]))
-	row.add_child(option)
+		labels.append(tr("settings_timeout_off") if seconds == 0 else str(seconds))
+	var current := TIMEOUT_OPTIONS.find(int(SettingsManager.get_value("action_timeout")))
+	box.add_child(SegmentedControl.make(
+		labels, maxi(0, current),
+		func(index: int) -> void:
+			SettingsManager.set_value("action_timeout", TIMEOUT_OPTIONS[index])))
 
 
-func _add_button_row(label_key: String, on_pressed: Callable) -> void:
-	var button := Button.new()
-	button.text = tr(label_key)
+func _add_button_row(parent: VBoxContainer, label_key: String, on_pressed: Callable) -> void:
+	var button := GoldButton.make(tr(label_key), "ghost", UIScale.LABEL)
 	button.custom_minimum_size = Vector2(0, CONTROL_MIN_HEIGHT)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	button.add_theme_font_size_override("font_size", UIScale.s(CONTROL_FONT_SIZE))
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.pressed.connect(on_pressed)
-	_content.add_child(button)
+	parent.add_child(button)
 
 
-func _add_version_label() -> void:
-	var label := Label.new()
+func _add_version_label(parent: VBoxContainer) -> void:
 	var version := String(ProjectSettings.get_setting("application/config/version", ""))
-	label.text = "%s %s" % [tr("settings_version"), version]
+	var label := PokerStyle.body_label(
+		"%s %s" % [tr("settings_version"), version], UIScale.CAPTION, PokerStyle.IVORY_DIM)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", UIScale.s(UIScale.CAPTION))
-	label.add_theme_color_override("font_color", Color(1, 1, 1, 0.6))
 	label.custom_minimum_size = Vector2(0, 60)
-	_content.add_child(label)
+	parent.add_child(label)
 
 
 func _on_replay_ftue_pressed() -> void:
@@ -248,17 +206,40 @@ func _on_replay_ftue_pressed() -> void:
 	Toast.show_text(tr("common_ok"))
 
 
-func _build_overlays() -> void:
-	_info_dialog = AcceptDialog.new()
-	_info_dialog.dialog_autowrap = true
-	_info_dialog.size = Vector2i(960, 1000)
-	add_child(_info_dialog)
+## —— 长文弹层（隐私政策 / 免责声明 / 发牌公平性）——
+## 原本用 AcceptDialog：它是独立 Window，不吃 1080 设计坐标的拉伸，
+## 固定 960×1000 在大字号下还会把免责声明裁掉。改走项目自己的模态外壳。
 
 
 func _show_dialog(title_key: String, text_key: String) -> void:
-	_info_dialog.title = tr(title_key)
-	_info_dialog.dialog_text = tr(text_key)
-	_info_dialog.ok_button_text = tr("common_close")
-	_info_dialog.get_ok_button().add_theme_font_size_override("font_size", UIScale.s(CONTROL_FONT_SIZE))
-	_info_dialog.get_label().add_theme_font_size_override("font_size", UIScale.s(UIScale.BODY))
-	_info_dialog.popup_centered()
+	if _dialog_overlay != null:
+		_dialog_overlay.queue_free()
+
+	var parts := PokerStyle.modal(self, Vector2(940, 1400), true)
+	_dialog_overlay = parts[0]
+	var panel: PanelContainer = parts[1]
+
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 18)
+	panel.add_child(box)
+
+	box.add_child(PokerStyle.title_label(tr(title_key), UIScale.TITLE))
+	box.add_child(PokerStyle.ornament(820))
+
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	box.add_child(scroll)
+
+	var text := PokerStyle.body_label(tr(text_key), UIScale.BODY, PokerStyle.IVORY)
+	text.custom_minimum_size = Vector2(820, 0)
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	scroll.add_child(text)
+
+	var close := GoldButton.make(tr("common_close"), "gold", UIScale.HEAD)
+	close.custom_minimum_size = Vector2(0, 112)
+	close.pressed.connect(func() -> void:
+		AudioManager.play_sfx("button")
+		_dialog_overlay.queue_free()
+		_dialog_overlay = null)
+	box.add_child(close)

@@ -110,6 +110,10 @@ settings_replay_ftue,Replay Tutorial,重看引导
 settings_privacy,Privacy Policy,隐私政策
 settings_disclaimer,Disclaimer,免责声明
 settings_version,Version,版本
+settings_group_audio,Audio,音频
+settings_group_gameplay,Gameplay,玩法
+settings_group_display,Display,显示
+settings_group_about,About,关于
 settings_privacy_text,"This app collects no personal data. Everything is stored locally on your device.",本应用不收集、不传输任何个人数据，全部数据保存在设备本地。
 profile_title,Profile,个人资料
 profile_level,Level {level},等级 {level}

@@ -48,6 +48,7 @@ BUTTON_PATCH_MARGIN = (40, 40, 40, 40)  # left, top, right, bottom
 BUTTON_RADIUS = 24
 ICON_SIZE = 96
 ICON_BUTTON_SIZE = 112
+SLIDER_GRABBER_SIZE = 64
 ICON_LINE_WIDTH = 5
 
 SHADOW_BLUR = 7
@@ -657,6 +658,29 @@ def poker_chip() -> Image.Image:
     return downsample(image, size)
 
 
+def slider_grabber(highlight: bool = False) -> Image.Image:
+    """Round slider knob.
+
+    Godot's built-in grabber is ~20px, which lands around 7pt once the
+    1080x2340 design canvas is mapped onto a phone screen -- far below the
+    44pt touch target the design brief requires.  This one is 64px.
+    """
+    size = (SLIDER_GRABBER_SIZE, SLIDER_GRABBER_SIZE)
+    outer = (6, 6, SLIDER_GRABBER_SIZE - 7, SLIDER_GRABBER_SIZE - 7)
+    radius = SLIDER_GRABBER_SIZE // 2
+    image = canvas(size)
+    mask = rounded_mask(size, outer, radius)
+    add_shadow(image, mask, blur=6, alpha=120, offset=(0, 2))
+    top = BRIGHT_GOLD if highlight else GOLD
+    bottom = GOLD if highlight else DARK_GOLD
+    composite_masked(image, vertical_gradient(size, top, bottom), mask)
+    draw = ImageDraw.Draw(image)
+    draw.ellipse(box(outer), outline=rgba(BRIGHT_GOLD), width=sc(3))
+    draw.ellipse(box((18, 18, SLIDER_GRABBER_SIZE - 19, SLIDER_GRABBER_SIZE - 19)),
+                 outline=rgba(DEEP_EMERALD, 150), width=sc(2))
+    return downsample(image, size)
+
+
 def make_ornaments() -> list[Path]:
     output = [
         save_png(ornament_title_divider(), "ornament_title_divider_512x40.png"),
@@ -664,6 +688,8 @@ def make_ornaments() -> list[Path]:
         save_png(ornament_divider(True), "ornament_divider_v_8x512.png"),
         save_png(avatar_ring(), "ornament_avatar_ring_256.png"),
         save_png(poker_chip(), "ornament_poker_chip_256.png"),
+        save_png(slider_grabber(False), "slider_grabber_64.png"),
+        save_png(slider_grabber(True), "slider_grabber_hl_64.png"),
     ]
     corner = ornament_corner()
     output.append(save_png(corner, "ornament_corner_tl_128.png"))
