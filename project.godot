@@ -1,5 +1,10 @@
 ; Engine configuration file.
-; Pocket Hold'em — 竖屏单机德州扑克（Godot 4.x 学习项目）
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
 
 config_version=5
 
@@ -18,15 +23,19 @@ PlayerData="*res://autoload/player_data.gd"
 AudioManager="*res://autoload/audio_manager.gd"
 SceneRouter="*res://autoload/scene_router.gd"
 
+[gui]
+
+theme/custom_font="res://assets/fonts/NotoSansSC.ttf"
+
 [display]
 
 window/size/viewport_width=1080
 window/size/viewport_height=2340
 window/size/window_width_override=540
 window/size/window_height_override=1170
-window/handheld/orientation=1
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+window/handheld/orientation=1
 
 [editor_plugins]
 
@@ -39,10 +48,8 @@ pointing/emulate_touch_from_mouse=true
 [internationalization]
 
 locale/translations=PackedStringArray("res://locale/strings.en.translation", "res://locale/strings.zh_CN.translation")
-locale/fallback="en"
 
 [rendering]
 
 renderer/rendering_method="mobile"
-renderer/rendering_method.mobile="mobile"
 textures/vram_compression/import_etc2_astc=true
