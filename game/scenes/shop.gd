@@ -41,32 +41,14 @@ func _nav_top() -> float:
 	return 2340.0 - BottomNav.NAV_HEIGHT - NAV_BOTTOM_MARGIN
 
 
+## 页头与二级页共用 PageHeader；余额药丸是有状态的，塞进右侧槽位由本页持有。
 func _build_top_bar() -> void:
-	var bar := HBoxContainer.new()
-	bar.position = Vector2(20, 16 + _safe_top)
-	bar.size = Vector2(1040, 104)
-	bar.add_theme_constant_override("separation", 16)
-	add_child(bar)
-
-	var back := Button.new()
-	PokerStyle.apply_icon_button(back, 88, "ghost")
-	back.tooltip_text = tr("common_back")
-	var back_icon := PokerSkin.icon_rect("back", 42)
-	back_icon.set_anchors_preset(Control.PRESET_FULL_RECT)
-	back.add_child(back_icon)
-	back.pressed.connect(func() -> void:
-		AudioManager.play_sfx("button")
-		SceneRouter.goto("lobby"))
-	bar.add_child(back)
-
-	var title := PokerStyle.title_label(tr("shop_title"), UIScale.TITLE)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.add_child(title)
+	var header := PageHeader.make(tr("shop_title"))
+	add_child(header)
 
 	var pill := GoldPanel.new()
 	pill.radius = 26
 	pill.padding = 16
-	bar.add_child(pill)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	pill.add_child(row)
@@ -74,6 +56,7 @@ func _build_top_bar() -> void:
 	_balance_label = PokerStyle.body_label(
 		"", UIScale.BODY, PokerStyle.IVORY, PokerType.numeric())
 	row.add_child(_balance_label)
+	header.set_right(pill)
 	_update_balance_label()
 
 
