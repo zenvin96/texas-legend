@@ -22,6 +22,7 @@ SettingsManager="*res://autoload/settings_manager.gd"
 PlayerData="*res://autoload/player_data.gd"
 AudioManager="*res://autoload/audio_manager.gd"
 SceneRouter="*res://autoload/scene_router.gd"
+Toast="*res://autoload/toast.gd"
 
 [gui]
 

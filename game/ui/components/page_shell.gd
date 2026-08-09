@@ -1,0 +1,99 @@
+class_name PageShell
+extends Control
+## 二级页统一骨架：背景 + 安全区 + 页头 + 纵向滚动内容 +（可选）底部导航。
+##
+## 页面只需要：
+##     var shell := PageShell.make(tr("profile_title"), "profile")
+##     add_child(shell)
+##     shell.body.add_child(...)
+## 此前 7 个页面各自复制了一份顶栏与 ScrollContainer 样板，坐标还互不一致。
+##
+## 大厅是围绕背景图做的绝对定位构图，不套这个壳；商店只借用 PageHeader。
+
+const CONTENT_W := 1040.0
+const SIDE_MARGIN := 20.0
+## 与 lobby/shop 现值一致，7 个页面的导航栏落在同一像素
+const NAV_BOTTOM_MARGIN := 26.0
+## 滚动区与导航栏之间留的缝：内容不从半透明玻璃底下滑过去
+const NAV_GAP := 20.0
+## 竖向滚动条宽度：内容让开这一条，卡片右侧金边才不会被裁掉
+const SCROLLBAR_W := 28.0
+
+const DEFAULT_BACKGROUND := "lobby_background.png"
+const DEFAULT_SCRIM := 0.62
+
+var header: PageHeader
+## 页面把内容 add_child 到这里
+var body: VBoxContainer
+## nav_scene 为空时为 null
+var nav: BottomNav
+
+var _bg_layer: Control
+var _scroll: ScrollContainer
+
+
+## title_text 已 tr 过；nav_scene 同时决定「挂不挂导航」与「高亮哪一格」；
+## back_scene 传 "" 则不画返回键（结算页这类流程页）。
+static func make(
+	title_text: String, nav_scene: String = "", back_scene: String = "lobby"
+) -> PageShell:
+	var shell := PageShell.new()
+	shell._build(title_text, nav_scene, back_scene)
+	return shell
+
+
+## texture 传 null → 只铺纯色底 BG_DEEP。
+func set_background(texture: Texture2D = null, scrim: float = DEFAULT_SCRIM) -> void:
+	for child in _bg_layer.get_children():
+		_bg_layer.remove_child(child)
+		child.queue_free()
+	PokerStyle.background_layer(_bg_layer, texture, scrim if texture != null else 0.0)
+
+
+## 导航栏顶边（页面要往这上面摆浮层时用）。
+static func nav_top() -> float:
+	return 2340.0 - BottomNav.NAV_HEIGHT - NAV_BOTTOM_MARGIN
+
+
+func _build(title_text: String, nav_scene: String, back_scene: String) -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+
+	_bg_layer = Control.new()
+	_bg_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_bg_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_bg_layer)
+	set_background(PokerSkin.art(DEFAULT_BACKGROUND))
+
+	header = PageHeader.make(title_text, back_scene)
+	add_child(header)
+
+	var has_nav := nav_scene != ""
+	var top := header.bottom()
+	var bottom := (nav_top() - NAV_GAP) if has_nav else (2340.0 - 24.0)
+
+	_scroll = ScrollContainer.new()
+	_scroll.position = Vector2(SIDE_MARGIN, top)
+	_scroll.size = Vector2(CONTENT_W, bottom - top)
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(_scroll)
+
+	var margin := MarginContainer.new()
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	margin.add_theme_constant_override("margin_left", 12)
+	margin.add_theme_constant_override("margin_right", int(SCROLLBAR_W))
+	margin.add_theme_constant_override("margin_top", 8)
+	margin.add_theme_constant_override("margin_bottom", 40)
+	_scroll.add_child(margin)
+
+	body = VBoxContainer.new()
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.custom_minimum_size = Vector2(CONTENT_W - 12 - SCROLLBAR_W, 0)
+	body.add_theme_constant_override("separation", 28)
+	margin.add_child(body)
+
+	if has_nav:
+		nav = BottomNav.new()
+		nav.position = Vector2(SIDE_MARGIN, nav_top())
+		nav.size = Vector2(CONTENT_W, BottomNav.NAV_HEIGHT)
+		add_child(nav)
+		nav.setup(nav_scene)
