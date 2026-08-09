@@ -26,6 +26,13 @@ func _initialize() -> void:
 		_failed = true
 		quit(1)
 		return
+	# 脚本有解析错误时 Godot 只往 stderr 打一行、照样把场景实例化出来（脚本为 null），
+	# 早先版本会误报「冒烟通过」。根节点没挂上脚本一律当失败。
+	if instance.get_script() == null:
+		push_error("根节点脚本未挂载（多半是解析错误）: %s" % path)
+		_failed = true
+		quit(1)
+		return
 	root.add_child(instance)
 	print("场景已实例化: %s" % path)
 

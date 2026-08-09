@@ -1,26 +1,20 @@
 extends Control
 ## 离桌结算页（PRD 7.1）：读 SceneRouter.params 里的 {net, hands, duration, best_category}，
 ## 居中大卡片展示本次盈亏 / 手数 / 时长 / 最佳牌型 / 余额现值，按钮回大厅。
-
-const BG_COLOR := Color(0.07, 0.08, 0.10)
-const PANEL_COLOR := Color(0.13, 0.14, 0.18)
-const TEXT_COLOR := Color(0.92, 0.92, 0.95)
-const MUTED_COLOR := Color(0.62, 0.63, 0.68)
-const ACCENT_COLOR := Color(0.95, 0.75, 0.2)
-const POSITIVE_COLOR := Color(0.42, 0.85, 0.48)
-const NEGATIVE_COLOR := Color(0.95, 0.4, 0.4)
+## 流程页：不挂底部导航、不给返回箭头（CTA 就是「回大厅」）。
 
 const CARD_WIDTH := 920.0
-const MIN_TOUCH := 88.0
+## 净盈亏数字背后垫的筹码纹饰
+const CHIP_SIZE := 150.0
+## 净盈亏数字的滚动计数时长
+const COUNT_UP_SEC := 0.7
+
+var _net_label: Label
+var _net_target := 0
 
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-
-	var background := ColorRect.new()
-	background.set_anchors_preset(Control.PRESET_FULL_RECT)
-	background.color = BG_COLOR
-	add_child(background)
 
 	var params: Dictionary = SceneRouter.params
 	var net := int(params.get("net", 0))
@@ -28,110 +22,97 @@ func _ready() -> void:
 	var duration := int(params.get("duration", 0))
 	var best_category := int(params.get("best_category", 0))
 
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
-	center.add_child(_build_card(net, hands, duration, best_category))
+	var shell := PageShell.make(tr("session_title"), "", "")
+	add_child(shell)
+	shell.body.alignment = BoxContainer.ALIGNMENT_CENTER
+	shell.body.add_child(_build_card(net, hands, duration, best_category))
 
 	AudioManager.play_sfx("win_big" if net > 0 else "win_small")
 
 
 func _build_card(net: int, hands: int, duration: int, best_category: int) -> Control:
-	var panel := PanelContainer.new()
+	var center := CenterContainer.new()
+
+	var panel := GoldPanel.new()
+	panel.padding = 44
 	panel.custom_minimum_size = Vector2(CARD_WIDTH, 0)
-	var style := StyleBoxFlat.new()
-	style.bg_color = PANEL_COLOR
-	style.set_corner_radius_all(24)
-	style.set_border_width_all(2)
-	style.border_color = ACCENT_COLOR
-	style.content_margin_left = 44
-	style.content_margin_right = 44
-	style.content_margin_top = 44
-	style.content_margin_bottom = 44
-	panel.add_theme_stylebox_override("panel", style)
+	center.add_child(panel)
 
 	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 22)
+	content.add_theme_constant_override("separation", 20)
 	panel.add_child(content)
 
-	var title := Label.new()
-	title.text = tr("session_title")
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	PokerType.apply(title, PokerType.title())
-	title.add_theme_font_size_override("font_size", UIScale.s(UIScale.TITLE))
-	title.add_theme_color_override("font_color", TEXT_COLOR)
-	content.add_child(title)
-
+	content.add_child(PokerStyle.ornament(CARD_WIDTH - 160))
 	content.add_child(_build_net_block(net))
-	content.add_child(_build_stat_row("session_hands", str(hands)))
-	content.add_child(_build_stat_row("session_duration", _format_duration(duration)))
+	content.add_child(PokerStyle.ornament(CARD_WIDTH - 160))
+
+	content.add_child(StatRow.make(tr("session_hands"), str(hands)))
+	content.add_child(StatRow.make(tr("session_duration"), _format_duration(duration)))
 	# PRD 7.1 清单：获得 XP 与连胜
 	var params := SceneRouter.params
-	content.add_child(_build_stat_row("session_xp", "+%d" % int(params.get("xp_gained", 0))))
-	content.add_child(_build_stat_row("session_streak", str(int(params.get("win_streak", 0)))))
+	content.add_child(StatRow.make(
+		tr("session_xp"), "+%d" % int(params.get("xp_gained", 0))))
+	content.add_child(StatRow.make(
+		tr("session_streak"), str(int(params.get("win_streak", 0)))))
 	if best_category > 0:
-		content.add_child(_build_stat_row(
-			"session_best_hand", tr(HandRank.NAME_KEYS[best_category])))
-	content.add_child(_build_stat_row("lobby_balance", GameData.format_chips(PlayerData.balance)))
+		content.add_child(StatRow.make(
+			tr("session_best_hand"), tr(HandRank.NAME_KEYS[best_category])))
+	content.add_child(StatRow.make(
+		tr("lobby_balance"), GameData.format_chips(PlayerData.balance)))
 
-	var button := Button.new()
-	button.text = tr("session_back_lobby")
-	button.custom_minimum_size = Vector2(0, MIN_TOUCH + 12)
-	button.add_theme_font_size_override("font_size", UIScale.s(UIScale.HEAD))
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 12)
+	content.add_child(gap)
+
+	var button := GoldButton.make(tr("session_back_lobby"), "gold", UIScale.HEAD)
+	button.custom_minimum_size = Vector2(0, 112)
 	button.pressed.connect(_on_back_pressed)
 	content.add_child(button)
 
-	return panel
+	return center
 
 
 func _build_net_block(net: int) -> Control:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 
-	var label := Label.new()
-	label.text = tr("session_net")
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", UIScale.s(UIScale.LABEL))
-	label.add_theme_color_override("font_color", MUTED_COLOR)
-	box.add_child(label)
+	var caption := PokerStyle.body_label(
+		tr("session_net"), UIScale.LABEL, PokerStyle.IVORY_DIM)
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(caption)
 
-	var value := Label.new()
-	value.text = _signed_chips_exact(net)
-	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	PokerType.apply(value, PokerType.numeric())
-	value.add_theme_font_size_override("font_size", UIScale.s(UIScale.HERO))
-	value.add_theme_color_override(
-		"font_color", POSITIVE_COLOR if net >= 0 else NEGATIVE_COLOR)
-	box.add_child(value)
+	# CenterContainer 会把每个子节点按各自最小尺寸居中，正好用来做「筹码垫在数字后面」的叠放
+	var stack := CenterContainer.new()
+	stack.custom_minimum_size = Vector2(0, CHIP_SIZE)
+	box.add_child(stack)
+
+	var chip := PokerSkin.ornament_rect("poker_chip_256", Vector2(CHIP_SIZE, CHIP_SIZE))
+	chip.modulate = Color(1, 1, 1, 0.22)
+	stack.add_child(chip)
+
+	var signed := StatRow.signed(net, true)
+	_net_target = net
+	_net_label = PokerStyle.title_label("", UIScale.DISPLAY, signed[1])
+	stack.add_child(_net_label)
+	_start_count_up()
 
 	return box
 
 
-func _build_stat_row(label_key: String, value_text: String) -> Control:
-	var row := HBoxContainer.new()
-	row.custom_minimum_size = Vector2(0, 76)
-
-	var label := Label.new()
-	label.text = tr(label_key)
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label.add_theme_font_size_override("font_size", UIScale.s(UIScale.BODY))
-	label.add_theme_color_override("font_color", MUTED_COLOR)
-	row.add_child(label)
-
-	var value := Label.new()
-	value.text = value_text
-	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	PokerType.apply(value, PokerType.numeric())
-	value.add_theme_font_size_override("font_size", UIScale.s(UIScale.BODY))
-	value.add_theme_color_override("font_color", TEXT_COLOR)
-	row.add_child(value)
-
-	return row
+## 数字从 0 滚上来，比直接跳出一个数字有分量。
+func _start_count_up() -> void:
+	if _net_target == 0:
+		_net_label.text = _signed_exact(0)
+		return
+	var tween := create_tween()
+	tween.tween_method(
+		func(value: float) -> void: _net_label.text = _signed_exact(int(value)),
+		0.0, float(_net_target), COUNT_UP_SEC).set_trans(Tween.TRANS_CUBIC)
 
 
-func _signed_chips_exact(amount: int) -> String:
+func _signed_exact(amount: int) -> String:
 	var text := GameData.format_chips_exact(amount)
-	return ("+" + text) if amount >= 0 else text
+	return ("+" + text) if amount > 0 else text
 
 
 func _format_duration(seconds: int) -> String:

@@ -79,6 +79,7 @@ func _build(title_text: String, nav_scene: String, back_scene: String) -> void:
 
 	var margin := MarginContainer.new()
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	margin.add_theme_constant_override("margin_left", 12)
 	margin.add_theme_constant_override("margin_right", int(SCROLLBAR_W))
 	margin.add_theme_constant_override("margin_top", 8)
@@ -87,6 +88,9 @@ func _build(title_text: String, nav_scene: String, back_scene: String) -> void:
 
 	body = VBoxContainer.new()
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# 内容不足一屏时撑满视口，页面把 body.alignment 设成 CENTER 就能垂直居中
+	# （结算页这种单卡片页面需要）；内容超出时照常长高并滚动
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.custom_minimum_size = Vector2(CONTENT_W - 12 - SCROLLBAR_W, 0)
 	body.add_theme_constant_override("separation", 28)
 	margin.add_child(body)
