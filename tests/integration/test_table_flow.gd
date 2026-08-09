@@ -41,6 +41,38 @@ func test_autoplay_three_hands_no_stall() -> void:
 	assert_true(controller.engine.state.hand_id >= 3)
 
 
+func test_replay_reproduces_recorded_hand() -> void:
+	# R-8.3 UI 层回放：用第一个用例攒下的 history 记录，回放到终局并核对结果
+	var records := PlayerData.read_history()
+	if records.is_empty():
+		pass_test("无历史记录（首用例未落历史），核心回放已由 TC-D9 覆盖")
+		return
+	var record: Dictionary = TableEngine.normalize_json_numbers(records[records.size() - 1])
+	SceneRouter.params = {"replay": record}
+	var packed: PackedScene = load("res://game/scenes/table/table_scene.tscn")
+	var scene: Control = packed.instantiate()
+	add_child_autofree(scene)
+	await wait_frames(10)
+	var controller: TableController = scene.get_node("TableController")
+	assert_eq(controller.mode, TableController.MODE_REPLAY)
+	var deadline := Time.get_ticks_msec() + 30000
+	while controller.engine.state.phase != TableState.PHASE_HAND_END \
+		and Time.get_ticks_msec() < deadline:
+		controller._replay_step()
+		await wait_frames(1)
+	assert_eq(controller.engine.state.phase, TableState.PHASE_HAND_END, "回放到终局")
+	assert_eq(
+		Card.codes_from_cards(controller.engine.state.community), record["board"],
+		"回放公共牌与记录一致（seed 重演，R-8.1）"
+	)
+	var summary: Dictionary = controller.engine.hand_events[
+		controller.engine.hand_events.size() - 1]["summary"]
+	assert_eq(
+		int(summary["net"].get(str(record["hero_seat"]), 0)), int(record["net"]),
+		"回放盈亏与记录一致"
+	)
+
+
 func test_snapshot_written_during_hand() -> void:
 	PlayerData.clear_snapshot()  # 清掉上一个用例会话的残留快照
 	PlayerData.balance = maxi(PlayerData.balance, 100000)

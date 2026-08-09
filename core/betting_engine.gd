@@ -190,11 +190,19 @@ static func advance_after_action(state: TableState) -> int:
 	if live.size() <= 1:
 		return ROUND_HAND_OVER  # R-3.4.5
 
-	if _round_settled(state):
-		if state.actionable_seats().size() <= 1:
-			# R-3.4.3(a) + 未弃牌 ≥2 → run out（若已到 river 则直接摊牌，由 TableEngine 区分）
+	# R-3.4.3(a) 独立判定（与 (b) 二选一）：可行动人数 ≤1 且无未跟平的下注 →
+	# 没有任何人能再对下注作出反应，立即 run out——不再向唯一可行动玩家请求
+	# 无意义的行动（否则其 fold 会白送整池 / 可向死池下注）
+	var actionable := state.actionable_seats()
+	if actionable.size() == 0:
+		return ROUND_RUN_OUT
+	if actionable.size() == 1:
+		var lone := state.seats[actionable[0]]
+		if lone.street_contrib >= state.current_bet:
 			return ROUND_RUN_OUT
-		return ROUND_COMPLETE
+
+	if _round_settled(state):
+		return ROUND_COMPLETE  # R-3.4.3(b)：此处可行动 ≥2
 
 	# 找下一个需要行动的玩家
 	state.action_seat = state.next_actionable_after(state.action_seat)

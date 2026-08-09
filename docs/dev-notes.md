@@ -43,3 +43,15 @@ PRD 未明确规定（R-3.5.6 只写了 raise 场景）。采用 TDA 同源口�
 5. 快照 JSON 往返 int→float 导致 TC-D8 对拍失败；
 6. `test_table_special.gd` 被 GUT 静默跳过（类型推断 warning-as-error）——
    **教训：CI 必须断言测试文件数量**，GUT 的 Warning 行不能忽略。
+7. 二轮审查（opus/sonnet）：R-3.4.3(a) 未被独立判定——对手全 all-in 且注已平时，
+   唯一可行动玩家仍被请求行动（fold 白送整池 / 可向死池下注，随机对局约 2~6% 手命中）。
+   修复：`advance_after_action` 与 `leave_mid_hand` 在 `_round_settled`（即 (b)）之前
+   先独立判定 (a)。
+
+## D-7 · 裁决：弃牌者永不获得退回（两轮审查结论冲突的裁定）
+
+一轮审查确认「退回给弃牌 SB」是 bug（弃牌投入留池归赢家）；二轮某验证者反过来主张
+「短码 all-in 者 fold 赢池不得超过自身风险额，超出部分应退给弃牌者」。
+**裁定：维持一轮口径**——按 Robert's Rules / TDA 惯例：弃牌即放弃对底池的一切权利；
+all-in 的「按投入封顶」只在**摊牌分池**时生效（R-3.6.1），fold 赢池（R-3.4.5）收取全部底池。
+回归测试 `test_fold_wins_take_entire_pot_no_refund_to_folder` 固化该口径。

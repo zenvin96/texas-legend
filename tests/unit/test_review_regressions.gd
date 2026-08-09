@@ -98,6 +98,46 @@ func test_leaver_top_contributor_no_crash_dead_money_to_winner() -> void:
 	assert_eq(total, 15000)
 
 
+func test_condition_a_preflop_settled_lone_actionable_runs_out() -> void:
+	# R-3.4.3(a) 二选一独立判定：对手全 all-in 且唯一可行动者注已平 →
+	# 立即 run out，不再请求行动（否则其 fold 会白送整池）
+	var e := H.make_table([100, 1000, 1000], 50, 100, 42, 3)
+	H.rig_cards(e, {0: "Jc Th", 2: "As Ad"}, "2c 7d 9h 3s 5c")
+	H.play(e, [[0, {"type": "call"}], [1, {"type": "fold"}]])
+	# UTG(0) call 100 恰好 all-in；SB(1) 弃牌 → BB(2) 注已平且对手全 all-in
+	assert_eq(e.state.phase, TableState.PHASE_HAND_END, "立即 run out 摊牌，不向 BB 请求行动")
+	# BB 的 AA 必赢：底池 = 100 + 50 + 100 = 250
+	assert_eq(e.state.seats[2].stack, 1150)
+	assert_eq(e.state.seats[0].stack, 0)
+	# BB 从未收到 ActionRequested
+	for ev: Dictionary in H.events_of(e, GameEvents.ACTION_REQUESTED):
+		assert_ne(int(ev["seat"]), 2, "BB 不应被请求行动")
+
+
+func test_condition_a_postflop_open_fold_runs_out() -> void:
+	# postflop 路径：首位行动者 open fold 后仅剩注已平的唯一可行动者 → 本街结束 run out
+	var e := H.make_table([100, 1000, 1000], 50, 100, 42, 3)
+	H.rig_cards(e, {0: "Jc Th", 2: "As Ad"}, "2c 7d 9h 3s 5c")
+	H.play(e, [[0, {"type": "call"}], [1, {"type": "call"}], [2, {"type": "check"}]])
+	assert_eq(e.state.street, TableState.STREET_FLOP)
+	# flop：seat1 open fold → 剩 seat0(all-in) 与 seat2（唯一可行动、current_bet=0）
+	H.play(e, [[1, {"type": "fold"}]])
+	assert_eq(e.state.phase, TableState.PHASE_HAND_END, "不得向 seat2 请求死池行动")
+	var summary: Dictionary = H.events_of(e, GameEvents.HAND_ENDED)[0]["summary"]
+	assert_true(summary["showdown"])
+
+
+func test_fold_wins_take_entire_pot_no_refund_to_folder() -> void:
+	# 裁决登记（docs/dev-notes.md）：弃牌即放弃全部投入；fold 赢池不受 all-in 上限约束。
+	# HU：BB 只有 30 强制 all-in，SB(50) 弃牌 → BB 收整池 80，无任何退回
+	var e := H.make_table([5000, 30], 50, 100, 42, 2)
+	H.play(e, [[0, {"type": "fold"}]])
+	assert_eq(e.state.phase, TableState.PHASE_HAND_END)
+	assert_eq(H.events_of(e, GameEvents.UNCALLED_BET_RETURNED).size(), 0)
+	assert_eq(e.state.seats[1].stack, 80, "BB 收整池（含弃牌 SB 的 50）")
+	assert_eq(e.state.seats[0].stack, 4950)
+
+
 func test_leaver_dead_money_showdown_no_eligible_layer_crash() -> void:
 	# 直接构造：弃牌者总投入高于所有存活者 → build_pots 不产生空资格层
 	var state := TableState.new(3)

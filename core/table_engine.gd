@@ -152,12 +152,26 @@ func leave_mid_hand(seat: int) -> void:
 			if state.live_seats().size() <= 1:
 				_settle_street_refund()
 				_hand_over_by_folds()
+			elif _condition_a_met():
+				# R-3.4.3(a)：离桌使可行动 ≤1 且注已平 → 本街立即结束
+				_settle_street_refund()
+				_run_out_and_showdown()
 			elif BettingEngine._round_settled(state):
 				_settle_street_refund()
 				if state.actionable_seats().size() <= 1:
 					_run_out_and_showdown()
 				else:
 					_advance_street(false)
+
+
+## R-3.4.3(a)：可行动人数 ≤1 且无未跟平的下注
+func _condition_a_met() -> bool:
+	var actionable := state.actionable_seats()
+	if actionable.size() == 0:
+		return true
+	if actionable.size() == 1:
+		return state.seats[actionable[0]].street_contrib >= state.current_bet
+	return false
 
 
 ## 当前行动位的合法动作（UI/AI 唯一数据源）
