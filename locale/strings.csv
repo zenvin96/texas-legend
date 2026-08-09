@@ -153,6 +153,7 @@ leaderboard_biggest_pot,Biggest Pot,最大单池
 leaderboard_longest_streak,Longest Streak,最长连胜
 leaderboard_total_profit,Total Profit,总盈利
 leaderboard_hand_types,Hand Type Wins,牌型获胜
+leaderboard_hand_types_empty,No wins recorded yet,还没有获胜记录
 shop_title,Shop,商店
 shop_avatars,Avatars,头像
 shop_card_backs,Backs,卡背
