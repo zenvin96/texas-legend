@@ -1,0 +1,24 @@
+{
+  "_comment": "基础经济数值（PRD 18.2 表 2/3/4）。全部外置，调数值不改代码（10.7）。",
+  "initial_balance": 15000,
+  "bankruptcy_aid": {
+    "trigger_below": 2000,
+    "amount": 4000,
+    "cooldown_seconds": 600,
+    "daily_limit": 5
+  },
+  "daily_rewards": [2000, 3000, 4000, 6000, 8000, 10000, 15000],
+  "xp": {
+    "hand_played": 10,
+    "pot_won": 25,
+    "showdown_win_bonus": 10,
+    "big_pot_bonus": 50,
+    "big_pot_threshold_bb": 100
+  },
+  "level": {
+    "_formula": "升到 L+1 所需 XP = base + step × (L-1)；升级奖励 = reward_per_level × 新等级",
+    "base": 500,
+    "step": 250,
+    "reward_per_level": 1000
+  }
+}

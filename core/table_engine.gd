@@ -212,7 +212,10 @@ func to_snapshot() -> Dictionary:
 	}
 
 
-static func from_snapshot(snap: Dictionary) -> TableEngine:
+static func from_snapshot(raw_snap: Dictionary) -> TableEngine:
+	# JSON 往返会把所有 int 变 float（Godot JSON 数值统一为 float）；
+	# 事件日志必须逐字段与原生事件一致（TC-D8 对拍），先整体归一化
+	var snap: Dictionary = normalize_json_numbers(raw_snap)
 	var engine := TableEngine.new()
 	engine.state = TableState.from_dict(snap["state"])
 	engine.rng_deal.seed = int(snap["rng_deal"]["seed"])
@@ -225,6 +228,23 @@ static func from_snapshot(snap: Dictionary) -> TableEngine:
 		engine._stacks_at_hand_start[int(k)] = int(snap["stacks_at_hand_start"][k])
 	engine._deal_rng_state_before = snap["deal_rng_state_before"]
 	return engine
+
+
+## 递归把整数值 float 还原为 int（JSON 往返归一化；快照与历史回放共用）
+static func normalize_json_numbers(value):
+	if value is float and value == floorf(value):
+		return int(value)
+	if value is Dictionary:
+		var out := {}
+		for key in value:
+			out[key] = normalize_json_numbers(value[key])
+		return out
+	if value is Array:
+		var out: Array = []
+		for item in value:
+			out.append(normalize_json_numbers(item))
+		return out
+	return value
 
 
 ## —— 内部流程 ——
@@ -271,11 +291,19 @@ func _begin_preflop() -> void:
 	# R-3.4.2：UTG = BB 左一（HU 时即按钮/SB，满足 R-3.2.3）
 	var bb := state.bb_seat()
 	state.action_seat = state.next_actionable_after(bb)
-	if state.action_seat < 0 or state.actionable_seats().size() <= 1:
+	if state.action_seat < 0:
 		# 盲注已让所有人 all-in → 直接 run out
 		_settle_street_refund()
 		_run_out_and_showdown()
 		return
+	if state.actionable_seats().size() == 1:
+		# 仅剩一名可行动玩家：若其已跟平当前注（如 BB），对手全 all-in、行动无意义 → run out；
+		# 若仍需跟注（其余人盲注 all-in 不足），必须请求其行动（call/fold）
+		var lone := state.seats[state.action_seat]
+		if lone.street_contrib >= state.current_bet:
+			_settle_street_refund()
+			_run_out_and_showdown()
+			return
 	_request_action()
 
 

@@ -8,15 +8,16 @@ extends RefCounted
 ## 返回 [{amount, eligible: Array[int], cap}]，下标 0 = 主池（切割线最低层）。
 ## 弃牌玩家的投入留在对应层但无资格。
 static func build_pots(state: TableState) -> Array:
-	# 切割线 = 每个 all-in 未弃牌玩家的总投入（从小到大）+ 最高投入线
+	# 切割线 = 每个 all-in 未弃牌玩家的总投入（从小到大）+ 存活玩家最高投入线。
+	# 线只取自存活玩家 → 每层池必有 ≥1 名资格玩家。
 	var caps := {}
-	var max_contrib := 0
+	var max_live_contrib := 0
 	for s in state.seats:
-		if s.total_contrib > 0:
-			max_contrib = maxi(max_contrib, s.total_contrib)
-		if s.is_live() and s.all_in:
-			caps[s.total_contrib] = true
-	caps[max_contrib] = true
+		if s.is_live():
+			max_live_contrib = maxi(max_live_contrib, s.total_contrib)
+			if s.all_in and s.total_contrib > 0:
+				caps[s.total_contrib] = true
+	caps[max_live_contrib] = true
 	var lines: Array = caps.keys()
 	lines.sort()
 
@@ -34,6 +35,13 @@ static func build_pots(state: TableState) -> Array:
 		if amount > 0:
 			pots.append({"amount": amount, "eligible": eligible, "cap": line})
 		prev_line = line
+
+	# 弃牌/离桌者超出存活最高投入的死钱（R-3.9.1：投入留在底池）并入最后形成的边池
+	var dead_overflow := 0
+	for s in state.seats:
+		dead_overflow += maxi(0, s.total_contrib - max_live_contrib)
+	if dead_overflow > 0 and not pots.is_empty():
+		pots[pots.size() - 1]["amount"] += dead_overflow
 	return pots
 
 

@@ -197,7 +197,7 @@ func test_snapshot_serializes_at_every_event_boundary() -> void:
 		[1, {"type": "check"}], [2, {"type": "check"}], [0, {"type": "bet", "amount": 300}],
 	]
 	for a: Array in acts:
-		var snap := JSON.parse_string(JSON.stringify(e.to_snapshot()))
+		var snap: Dictionary = JSON.parse_string(JSON.stringify(e.to_snapshot()))
 		var copy := TableEngine.from_snapshot(snap)
 		assert_eq(
 			JSON.stringify(copy.get_legal_actions(copy.state.action_seat)),

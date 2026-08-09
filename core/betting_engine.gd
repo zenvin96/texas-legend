@@ -109,6 +109,14 @@ static func normalize_action(state: TableState, seat: int, action: Dictionary) -
 static func apply(state: TableState, seat: int, raw_action: Dictionary) -> Dictionary:
 	if state.action_seat != seat:
 		return {"ok": false, "error": "not_your_turn"}
+	# 畸形输入（非 String type / 非数值 amount）一律拒绝，不得产生脚本错误（R-3.5.8 权威端思维）
+	if not raw_action.get("type", "") is String:
+		return {"ok": false, "error": "invalid_action_type"}
+	var raw_amount = raw_action.get("amount", 0)
+	if not (raw_amount is int or raw_amount is float):
+		return {"ok": false, "error": "invalid_amount"}
+	if raw_amount is float and raw_amount != floorf(raw_amount):
+		return {"ok": false, "error": "invalid_amount"}  # 拒绝小数（拒绝而非修正）
 	var action := normalize_action(state, seat, raw_action)
 	var kind: String = action.get("type", "")
 	var legal := get_legal_actions(state, seat)
@@ -205,19 +213,24 @@ static func _round_settled(state: TableState) -> bool:
 	return true
 
 
-## 街结束时退回未被跟注的差额（R-3.6.3）：最高投入者超出第二高投入的部分
+## 街结束时退回未被跟注的差额（R-3.6.3）。
+## 退回只属于存活玩家：弃牌/离桌即放弃全部已投入（R-3.9.1、R-3.4.5——
+## 例如 SB 弃牌后，其盲注对短 all-in BB 的差额留池归赢家，不退给弃牌者）。
 static func compute_uncalled_refund(state: TableState) -> Dictionary:
 	var top_seat := -1
 	var top := 0
-	var second := 0
 	for s in state.seats:
-		if s.street_contrib > top:
-			second = top
+		if s.is_live() and s.street_contrib > top:
 			top = s.street_contrib
 			top_seat = s.seat_index
-		elif s.street_contrib > second:
-			second = s.street_contrib
-	if top_seat >= 0 and top > second:
+	if top_seat < 0:
+		return {"seat": -1, "amount": 0}
+	# 第二高投入含弃牌者：弃牌前已投入的部分视作对最高注的「跟注」，留在池中
+	var second := 0
+	for s in state.seats:
+		if s.seat_index != top_seat:
+			second = maxi(second, s.street_contrib)
+	if top > second:
 		return {"seat": top_seat, "amount": top - second}
 	return {"seat": -1, "amount": 0}
 

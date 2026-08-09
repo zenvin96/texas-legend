@@ -1,0 +1,31 @@
+{
+  "_comment": "商店条目（PRD 18.2 表 7 + 6.4）。type: avatar/card_back/table_theme/emote。unlock_level 可选（等级解锁线，R-6.2.2 第二条获取线）。",
+  "items": [
+    {"id": "avatar_01", "type": "avatar", "name_key": "shop_avatar_01", "price": 0, "icon": "🙂", "default_owned": true},
+    {"id": "avatar_02", "type": "avatar", "name_key": "shop_avatar_02", "price": 5000, "icon": "😎"},
+    {"id": "avatar_03", "type": "avatar", "name_key": "shop_avatar_03", "price": 5000, "icon": "🤠"},
+    {"id": "avatar_04", "type": "avatar", "name_key": "shop_avatar_04", "price": 8000, "icon": "🦊"},
+    {"id": "avatar_05", "type": "avatar", "name_key": "shop_avatar_05", "price": 8000, "icon": "🐼"},
+    {"id": "avatar_06", "type": "avatar", "name_key": "shop_avatar_06", "price": 12000, "icon": "🐯"},
+    {"id": "avatar_07", "type": "avatar", "name_key": "shop_avatar_07", "price": 12000, "icon": "🦁"},
+    {"id": "avatar_08", "type": "avatar", "name_key": "shop_avatar_08", "price": 20000, "icon": "🐲"},
+    {"id": "avatar_09", "type": "avatar", "name_key": "shop_avatar_09", "price": 20000, "unlock_level": 10, "icon": "👑"},
+    {"id": "avatar_10", "type": "avatar", "name_key": "shop_avatar_10", "price": 30000, "unlock_level": 15, "icon": "🎩"},
+    {"id": "avatar_11", "type": "avatar", "name_key": "shop_avatar_11", "price": 40000, "unlock_level": 20, "icon": "🃏"},
+    {"id": "avatar_12", "type": "avatar", "name_key": "shop_avatar_12", "price": 50000, "unlock_level": 30, "icon": "💎"},
+    {"id": "back_classic", "type": "card_back", "name_key": "shop_back_classic", "price": 0, "color": "#2255aa", "default_owned": true},
+    {"id": "back_crimson", "type": "card_back", "name_key": "shop_back_crimson", "price": 10000, "color": "#a03030"},
+    {"id": "back_emerald", "type": "card_back", "name_key": "shop_back_emerald", "price": 20000, "color": "#1a7a4a"},
+    {"id": "back_midnight", "type": "card_back", "name_key": "shop_back_midnight", "price": 30000, "unlock_level": 12, "color": "#222244"},
+    {"id": "theme_green", "type": "table_theme", "name_key": "shop_theme_green", "price": 0, "felt": "#1a5c3a", "rim": "#0e3322", "default_owned": true},
+    {"id": "theme_blue", "type": "table_theme", "name_key": "shop_theme_blue", "price": 20000, "felt": "#1a3a5c", "rim": "#0e2233"},
+    {"id": "theme_red", "type": "table_theme", "name_key": "shop_theme_red", "price": 50000, "felt": "#5c1a2a", "rim": "#330e18"},
+    {"id": "theme_royal", "type": "table_theme", "name_key": "shop_theme_royal", "price": 100000, "unlock_level": 25, "felt": "#3a2a5c", "rim": "#221833"},
+    {"id": "emote_kiss", "type": "emote", "name_key": "shop_emote_kiss", "price": 100, "icon": "😘"},
+    {"id": "emote_tomato", "type": "emote", "name_key": "shop_emote_tomato", "price": 100, "icon": "🍅"},
+    {"id": "emote_dice", "type": "emote", "name_key": "shop_emote_dice", "price": 150, "icon": "🎲"},
+    {"id": "emote_laugh", "type": "emote", "name_key": "shop_emote_laugh", "price": 150, "icon": "🤣"},
+    {"id": "emote_cry", "type": "emote", "name_key": "shop_emote_cry", "price": 200, "icon": "😭"},
+    {"id": "emote_fire", "type": "emote", "name_key": "shop_emote_fire", "price": 300, "icon": "🔥"}
+  ]
+}

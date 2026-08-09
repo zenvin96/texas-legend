@@ -1,0 +1,55 @@
+{
+  "_comment": "桌型级别（PRD 18.2 表 1）。买入 40~200BB，门槛 = 100×BB（R-6.1.4）。ai_pool = 该桌 AI 原型组合（R-5.4.1），同桌不重复原型（R-5.2.1）。",
+  "levels": [
+    {
+      "id": "rookie",
+      "name_key": "table_level_rookie",
+      "sb": 25,
+      "bb": 50,
+      "buy_in_min": 2000,
+      "buy_in_max": 10000,
+      "unlock_balance": 0,
+      "ai_archetypes": ["station", "nit", "tag", "station", "nit"]
+    },
+    {
+      "id": "beginner",
+      "name_key": "table_level_beginner",
+      "sb": 100,
+      "bb": 200,
+      "buy_in_min": 8000,
+      "buy_in_max": 40000,
+      "unlock_balance": 20000,
+      "ai_archetypes": ["station", "nit", "tag", "lag", "station"]
+    },
+    {
+      "id": "intermediate",
+      "name_key": "table_level_intermediate",
+      "sb": 500,
+      "bb": 1000,
+      "buy_in_min": 40000,
+      "buy_in_max": 200000,
+      "unlock_balance": 100000,
+      "ai_archetypes": ["tag", "lag", "station", "maniac", "nit"]
+    },
+    {
+      "id": "advanced",
+      "name_key": "table_level_advanced",
+      "sb": 2500,
+      "bb": 5000,
+      "buy_in_min": 200000,
+      "buy_in_max": 1000000,
+      "unlock_balance": 500000,
+      "ai_archetypes": ["tag", "lag", "tag", "maniac", "lag"]
+    },
+    {
+      "id": "master",
+      "name_key": "table_level_master",
+      "sb": 10000,
+      "bb": 20000,
+      "buy_in_min": 800000,
+      "buy_in_max": 4000000,
+      "unlock_balance": 2000000,
+      "ai_archetypes": ["tag", "lag", "lag", "tag", "maniac"]
+    }
+  ]
+}

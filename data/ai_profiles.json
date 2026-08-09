@@ -1,0 +1,229 @@
+{
+  "_comment": "AI 原型参数（R-5.2.2 外置可热调）。open_pct = 各位置入池区间上限（起手牌百分位，0=最强）；raise_pct_mult = 进攻区间占比；目标统计区间见 PRD 18.2 表 6（TC-E2 验收）。",
+  "archetypes": {
+    "nit": {
+      "name_key": "ai_style_nit",
+      "display_names": [
+        "岩石老王",
+        "石头张",
+        "Rocky"
+      ],
+      "preflop": {
+        "open_pct": {
+          "early": 0.07,
+          "middle": 0.09,
+          "late": 0.15,
+          "blinds": 0.11
+        },
+        "raise_pct_mult": 0.6,
+        "vs_raise_tighten": 0.5
+      },
+      "aggression": 0.25,
+      "bluff_freq": 0.03,
+      "call_looseness": 0.05,
+      "slowplay_freq": 0.18,
+      "bet_size_weights": {
+        "third": 2,
+        "half": 4,
+        "twothirds": 2,
+        "pot": 0.5,
+        "over": 0,
+        "allin": 0.15
+      },
+      "vpip_target": [
+        0.08,
+        0.14
+      ],
+      "pfr_target": [
+        0.06,
+        0.1
+      ],
+      "think_delay": {
+        "base_min": 1.2,
+        "base_max": 2.5,
+        "snap_chance": 0.06
+      }
+    },
+    "tag": {
+      "name_key": "ai_style_tag",
+      "display_names": [
+        "紧凶小李",
+        "教授",
+        "Ace"
+      ],
+      "preflop": {
+        "open_pct": {
+          "early": 0.12,
+          "middle": 0.17,
+          "late": 0.27,
+          "blinds": 0.18
+        },
+        "raise_pct_mult": 0.72,
+        "vs_raise_tighten": 0.55
+      },
+      "aggression": 0.65,
+      "bluff_freq": 0.1,
+      "call_looseness": 0.0,
+      "slowplay_freq": 0.1,
+      "bet_size_weights": {
+        "third": 1.5,
+        "half": 3,
+        "twothirds": 3,
+        "pot": 1.5,
+        "over": 0.3,
+        "allin": 0.2
+      },
+      "vpip_target": [
+        0.18,
+        0.24
+      ],
+      "pfr_target": [
+        0.15,
+        0.2
+      ],
+      "think_delay": {
+        "base_min": 0.8,
+        "base_max": 2.0,
+        "snap_chance": 0.12
+      }
+    },
+    "lag": {
+      "key": "lag",
+      "name_key": "ai_style_lag",
+      "display_names": [
+        "松凶阿飞",
+        "闪电",
+        "Blaze"
+      ],
+      "preflop": {
+        "open_pct": {
+          "early": 0.2,
+          "middle": 0.28,
+          "late": 0.4,
+          "blinds": 0.3
+        },
+        "raise_pct_mult": 0.65,
+        "vs_raise_tighten": 0.65
+      },
+      "aggression": 0.8,
+      "bluff_freq": 0.18,
+      "call_looseness": 0.1,
+      "slowplay_freq": 0.06,
+      "bet_size_weights": {
+        "third": 1,
+        "half": 2,
+        "twothirds": 3,
+        "pot": 2.5,
+        "over": 1,
+        "allin": 0.4
+      },
+      "vpip_target": [
+        0.28,
+        0.38
+      ],
+      "pfr_target": [
+        0.22,
+        0.3
+      ],
+      "think_delay": {
+        "base_min": 0.8,
+        "base_max": 1.8,
+        "snap_chance": 0.15
+      }
+    },
+    "station": {
+      "name_key": "ai_style_station",
+      "display_names": [
+        "跟注站大姐",
+        "好奇宝宝",
+        "Sally"
+      ],
+      "preflop": {
+        "open_pct": {
+          "early": 0.4,
+          "middle": 0.46,
+          "late": 0.56,
+          "blinds": 0.5
+        },
+        "raise_pct_mult": 0.15,
+        "vs_raise_tighten": 0.85
+      },
+      "aggression": 0.12,
+      "bluff_freq": 0.02,
+      "call_looseness": 0.3,
+      "slowplay_freq": 0.05,
+      "bet_size_weights": {
+        "third": 4,
+        "half": 3,
+        "twothirds": 1,
+        "pot": 0.3,
+        "over": 0,
+        "allin": 0.1
+      },
+      "vpip_target": [
+        0.35,
+        0.5
+      ],
+      "pfr_target": [
+        0.05,
+        0.1
+      ],
+      "think_delay": {
+        "base_min": 1.0,
+        "base_max": 2.2,
+        "snap_chance": 0.1
+      }
+    },
+    "maniac": {
+      "name_key": "ai_style_maniac",
+      "display_names": [
+        "疯子小钢炮",
+        "火山",
+        "Dynamo"
+      ],
+      "preflop": {
+        "open_pct": {
+          "early": 0.4,
+          "middle": 0.48,
+          "late": 0.6,
+          "blinds": 0.52
+        },
+        "raise_pct_mult": 0.78,
+        "vs_raise_tighten": 0.8
+      },
+      "aggression": 0.92,
+      "bluff_freq": 0.3,
+      "call_looseness": 0.15,
+      "slowplay_freq": 0.03,
+      "bet_size_weights": {
+        "third": 0.5,
+        "half": 1,
+        "twothirds": 2,
+        "pot": 3,
+        "over": 2,
+        "allin": 1
+      },
+      "vpip_target": [
+        0.45,
+        0.6
+      ],
+      "pfr_target": [
+        0.35,
+        0.5
+      ],
+      "think_delay": {
+        "base_min": 0.6,
+        "base_max": 1.5,
+        "snap_chance": 0.2
+      }
+    }
+  },
+  "think_delay_global": {
+    "_comment": "R-5.5.1：延迟由表现层调度（R-5.5.2），Core 无时间概念",
+    "complex_bonus_min": 0.5,
+    "complex_bonus_max": 2.0,
+    "complex_threshold_pot_fraction": 0.5,
+    "allin_drama_min": 2.0,
+    "allin_drama_max": 5.0
+  }
+}

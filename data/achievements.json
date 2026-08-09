@@ -1,0 +1,26 @@
+{
+  "_comment": "成就清单（PRD 18.2 表 5）。全部由引擎事件流判定（R-6.2.3），trigger 类型由 PlayerData 统计管线求值。",
+  "achievements": [
+    {"id": "first_win", "name_key": "ach_first_win", "trigger": "counter", "counter": "hands_won", "threshold": 1, "reward_coins": 500, "reward_xp": 100},
+    {"id": "win_straight", "name_key": "ach_win_straight", "trigger": "win_with_category", "category": 5, "reward_coins": 500, "reward_xp": 100},
+    {"id": "win_flush", "name_key": "ach_win_flush", "trigger": "win_with_category", "category": 6, "reward_coins": 1000, "reward_xp": 150},
+    {"id": "win_full_house", "name_key": "ach_win_full_house", "trigger": "win_with_category", "category": 7, "reward_coins": 2000, "reward_xp": 200},
+    {"id": "win_quads", "name_key": "ach_win_quads", "trigger": "win_with_category", "category": 8, "reward_coins": 10000, "reward_xp": 500},
+    {"id": "win_straight_flush", "name_key": "ach_win_straight_flush", "trigger": "win_with_category", "category": 9, "reward_coins": 25000, "reward_xp": 1000},
+    {"id": "win_royal_flush", "name_key": "ach_win_royal_flush", "trigger": "win_with_category", "category": 10, "reward_coins": 50000, "reward_xp": 2000},
+    {"id": "board_plays_split", "name_key": "ach_board_plays", "trigger": "board_plays_split", "reward_coins": 1000, "reward_xp": 100},
+    {"id": "the_hand_of_god", "name_key": "ach_hand_of_god", "trigger": "win_showdown_with_72o", "reward_coins": 5000, "reward_xp": 300},
+    {"id": "streak_3", "name_key": "ach_streak_3", "trigger": "counter", "counter": "current_win_streak", "threshold": 3, "reward_coins": 1000, "reward_xp": 100},
+    {"id": "streak_5", "name_key": "ach_streak_5", "trigger": "counter", "counter": "current_win_streak", "threshold": 5, "reward_coins": 3000, "reward_xp": 200},
+    {"id": "streak_10", "name_key": "ach_streak_10", "trigger": "counter", "counter": "current_win_streak", "threshold": 10, "reward_coins": 10000, "reward_xp": 500},
+    {"id": "double_up", "name_key": "ach_double_up", "trigger": "double_up", "reward_coins": 1000, "reward_xp": 100},
+    {"id": "bluff_artist", "name_key": "ach_bluff_artist", "trigger": "counter", "counter": "bluffs_won", "threshold": 10, "reward_coins": 2000, "reward_xp": 200},
+    {"id": "allin_warrior", "name_key": "ach_allin_warrior", "trigger": "counter", "counter": "allins_won", "threshold": 5, "reward_coins": 1500, "reward_xp": 150},
+    {"id": "hands_100", "name_key": "ach_hands_100", "trigger": "counter", "counter": "hands_played", "threshold": 100, "reward_coins": 1000, "reward_xp": 100},
+    {"id": "hands_1000", "name_key": "ach_hands_1000", "trigger": "counter", "counter": "hands_played", "threshold": 1000, "reward_coins": 5000, "reward_xp": 500},
+    {"id": "hands_10000", "name_key": "ach_hands_10000", "trigger": "counter", "counter": "hands_played", "threshold": 10000, "reward_coins": 20000, "reward_xp": 2000},
+    {"id": "millionaire", "name_key": "ach_millionaire", "trigger": "balance_reach", "threshold": 1000000, "reward_coins": 10000, "reward_xp": 1000},
+    {"id": "ten_millionaire", "name_key": "ach_ten_millionaire", "trigger": "balance_reach", "threshold": 10000000, "reward_coins": 50000, "reward_xp": 3000},
+    {"id": "master_unlocked", "name_key": "ach_master_unlocked", "trigger": "balance_reach", "threshold": 2000000, "reward_coins": 10000, "reward_xp": 1000}
+  ]
+}
