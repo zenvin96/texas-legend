@@ -18,6 +18,10 @@ const BACK_TEXTURE_ITEM := "back_emerald"
 
 var card_code: String = ""  # "" = 空位；"back" = 牌背；"As" 等 = 牌面
 var highlighted := false
+## 静态展示（历史列表的小牌面）：不订阅四色牌设置。
+## 一屏可以有上百张，逐张往 SettingsManager 上挂信号既费也没必要——
+## 改设置会重建场景，下次进列表颜色自然是新的。
+var static_display := false
 
 var _frame: Panel
 var _back_tex: TextureRect
@@ -66,7 +70,8 @@ func _ready() -> void:
 	resized.connect(_apply_metrics)
 	_apply_metrics()
 	_refresh()
-	SettingsManager.setting_changed.connect(_on_setting_changed)
+	if not static_display:
+		SettingsManager.setting_changed.connect(_on_setting_changed)
 
 
 func set_card(code: String) -> void:

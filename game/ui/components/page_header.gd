@@ -41,14 +41,21 @@ func set_right(control: Control) -> void:
 	_bar.move_child(control, index)
 
 
+## 预留副标题那一行的高度。必须在读 bottom() 之前调用（PageShell 会替页面代劳），
+## 否则内容区已经按没有副标题的高度摆好，后补的小字会压在内容上。
+func reserve_subtitle() -> void:
+	if _subtitle_label != null:
+		return
+	_subtitle_label = PokerStyle.body_label("", UIScale.CAPTION, PokerStyle.IVORY_DIM)
+	_subtitle_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_subtitle_label.position = Vector2(0, TOP_MARGIN + _safe_top + BAR_HEIGHT + 6)
+	_subtitle_label.size = Vector2(1080, SUBTITLE_HEIGHT - 6)
+	add_child(_subtitle_label)
+
+
 ## 标题下方的一行小字（成就页的「12 / 30」进度走这里），可重复调用刷新。
 func set_subtitle(text: String) -> void:
-	if _subtitle_label == null:
-		_subtitle_label = PokerStyle.body_label("", UIScale.CAPTION, PokerStyle.IVORY_DIM)
-		_subtitle_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_subtitle_label.position = Vector2(0, TOP_MARGIN + _safe_top + BAR_HEIGHT + 6)
-		_subtitle_label.size = Vector2(1080, SUBTITLE_HEIGHT - 6)
-		add_child(_subtitle_label)
+	reserve_subtitle()
 	_subtitle_label.text = text
 
 

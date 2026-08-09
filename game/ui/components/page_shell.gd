@@ -34,11 +34,13 @@ var _scroll: ScrollContainer
 
 ## title_text 已 tr 过；nav_scene 同时决定「挂不挂导航」与「高亮哪一格」；
 ## back_scene 传 "" 则不画返回键（结算页这类流程页）。
+## with_subtitle=true 时先给页头的副标题留出高度，之后 header.set_subtitle() 才不会压到内容。
 static func make(
-	title_text: String, nav_scene: String = "", back_scene: String = "lobby"
+	title_text: String, nav_scene: String = "", back_scene: String = "lobby",
+	with_subtitle: bool = false
 ) -> PageShell:
 	var shell := PageShell.new()
-	shell._build(title_text, nav_scene, back_scene)
+	shell._build(title_text, nav_scene, back_scene, with_subtitle)
 	return shell
 
 
@@ -55,7 +57,9 @@ static func nav_top() -> float:
 	return 2340.0 - BottomNav.NAV_HEIGHT - NAV_BOTTOM_MARGIN
 
 
-func _build(title_text: String, nav_scene: String, back_scene: String) -> void:
+func _build(
+	title_text: String, nav_scene: String, back_scene: String, with_subtitle: bool
+) -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 
 	_bg_layer = Control.new()
@@ -65,6 +69,8 @@ func _build(title_text: String, nav_scene: String, back_scene: String) -> void:
 	set_background(PokerSkin.art(DEFAULT_BACKGROUND))
 
 	header = PageHeader.make(title_text, back_scene)
+	if with_subtitle:
+		header.reserve_subtitle()
 	add_child(header)
 
 	var has_nav := nav_scene != ""
