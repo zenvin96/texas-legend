@@ -1,0 +1,14 @@
+[gd_scene load_steps=3 format=3 uid="uid://table_scene_ph"]
+
+[ext_resource type="Script" path="res://game/scenes/table/table_scene.gd" id="1_ts"]
+[ext_resource type="Script" path="res://game/controllers/table_controller.gd" id="2_tc"]
+
+[node name="TableScene" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1_ts")
+
+[node name="TableController" type="Node" parent="."]
+script = ExtResource("2_tc")

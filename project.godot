@@ -38,6 +38,7 @@ pointing/emulate_touch_from_mouse=true
 
 [internationalization]
 
+locale/translations=PackedStringArray("res://locale/strings.en.translation", "res://locale/strings.zh_CN.translation")
 locale/fallback="en"
 
 [rendering]

@@ -95,12 +95,16 @@ static func _try_read(path: String) -> Dictionary:
 		return {"ok": false, "data": {}}
 	# 兼容无 checksum 包装的裸数据（迁移前老档）
 	if not parsed.has("checksum") or not parsed.has("data"):
-		return {"ok": true, "data": parsed}
-	if parsed["checksum"] != _checksum(parsed["data"]):
+		return {"ok": true, "data": TableEngine.normalize_json_numbers(parsed)}
+	# 归一化后再比对与返回：JSON 往返会把 int 变 float，否则校验永远失败
+	var data: Dictionary = TableEngine.normalize_json_numbers(parsed["data"])
+	if parsed["checksum"] != _checksum(data):
 		push_warning("checksum 不符: %s" % path)
 		return {"ok": false, "data": {}}
-	return {"ok": true, "data": parsed["data"]}
+	return {"ok": true, "data": data}
 
 
 static func _checksum(data: Dictionary) -> String:
-	return (JSON.stringify(data, "", false) + CHECKSUM_SALT).sha256_text().substr(0, 16)
+	# 写入侧数据为原生 int，读取侧为归一化后的 int——两侧字符串一致
+	var canonical: String = JSON.stringify(TableEngine.normalize_json_numbers(data), "", false)
+	return (canonical + CHECKSUM_SALT).sha256_text().substr(0, 16)

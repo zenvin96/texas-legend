@@ -1,0 +1,206 @@
+keys,en,zh_CN
+app_name,Pocket Hold'em,口袋德州
+common_back,Back,返回
+common_confirm,Confirm,确认
+common_cancel,Cancel,取消
+common_close,Close,关闭
+common_ok,OK,好的
+disclaimer_short,"Simulated poker for entertainment. No real-money gambling; chips have no cash value.",本游戏为纯娱乐模拟扑克，不涉及真钱赌博，筹码无现金价值。
+disclaimer_full,"This game is a simulation for entertainment only. It does not involve real-money gambling. In-game chips have no cash value and cannot be exchanged or withdrawn. Success in this simulated game does not imply future success at real gambling.",本游戏为纯娱乐模拟；不涉及真实货币赌博；游戏内筹码无现金价值、不可兑换或提现；在模拟游戏中的成绩不代表在真实赌博中会获利。
+lobby_title,Lobby,大厅
+lobby_balance,Balance,余额
+lobby_daily_reward,Daily Bonus,每日奖励
+lobby_play,Play,开始游戏
+lobby_shop,Shop,商店
+lobby_profile,Profile,个人资料
+lobby_achievements,Achievements,成就
+lobby_leaderboard,Records,排行榜
+lobby_history,Hand History,手牌历史
+lobby_settings,Settings,设置
+lobby_locked_hint,Unlock at balance {amount},余额达 {amount} 解锁
+lobby_buy_in,Buy-in,买入
+lobby_auto_topup,Auto top-up,自动补码
+lobby_sit_down,Sit Down,入座
+lobby_resume_prompt,Resume your unfinished hand?,继续未打完的一手？
+lobby_resume,Resume,继续
+lobby_discard_hand,Discard,放弃
+daily_title,Daily Bonus,每日奖励
+daily_day,Day {day},第 {day} 天
+daily_claim,Claim {amount},领取 {amount}
+daily_claimed_toast,+{amount} coins!,金币 +{amount}！
+daily_streak_hint,Come back tomorrow to keep your streak!,明天回来保持连击！
+bankruptcy_offer,"Out of chips? The Banker's Relief Fund has your back!",没筹码了？「银行家救济金」来解围！
+bankruptcy_claim,Claim Relief,领取救济金
+bankruptcy_cooldown,Available in {min} min,{min} 分钟后可领
+table_level_rookie,Rookie Table,新手桌
+table_level_beginner,Beginner Table,初级桌
+table_level_intermediate,Intermediate Table,中级桌
+table_level_advanced,Advanced Table,高级桌
+table_level_master,Master Table,大师桌
+table_action_fold,Fold,Fold
+table_action_check,Check,Check
+table_action_call,Call,Call
+table_action_bet,Bet,Bet
+table_action_raise,Raise,Raise
+table_raise_min,Min,最小
+table_raise_half_pot,1/2 Pot,1/2 池
+table_raise_three_quarter,3/4 Pot,3/4 池
+table_raise_pot,Pot,满池
+table_raise_allin,All-in,All-in
+table_preselect_check_fold,Check/Fold,过牌/弃牌
+table_preselect_check,Check,过牌
+table_preselect_call_any,Call Any,跟注任意
+table_confirm_allin,Go ALL-IN?,确定 All-in？
+table_confirm_free_fold,"You can check for free. Fold anyway?",可免费过牌，确定弃牌？
+table_confirm_leave_mid_hand,"Leave now? Your chips in the pot stay, this hand counts as a fold.",现在离桌？已投入底池的筹码将留下，本手视为弃牌。
+table_pot,Pot,底池
+table_side_pot,Side,边池
+table_sb,SB,小盲
+table_bb,BB,大盲
+table_uncalled_returned,Uncalled bet returned,退回未被跟注
+table_wins_pot,wins the pot,赢得底池
+table_timeout_fold,Timed out — auto fold,已超时自动弃牌
+table_timeout_check,Timed out — auto check,已超时自动过牌
+table_resumed,Hand restored,已恢复本手牌局
+table_ai_rebuy,rebuys,补码回桌
+table_ai_rotate,A new player sits down,新玩家入座
+table_topup_done,Auto top-up,已自动补码
+table_not_enough_players,Not enough players,人数不足
+table_bust_rebuy_prompt,You're out of chips. Rebuy?,你输光了桌上筹码，要补码吗？
+table_rebuy,Rebuy,补码
+table_bust_no_funds,"Balance too low for this table.",余额不足本桌最低买入。
+table_leave,Leave Table,离桌
+hand_high_card,High Card,高牌
+hand_pair,One Pair,一对
+hand_two_pair,Two Pair,两对
+hand_trips,Three of a Kind,三条
+hand_straight,Straight,顺子
+hand_flush,Flush,同花
+hand_full_house,Full House,葫芦
+hand_quads,Four of a Kind,四条
+hand_straight_flush,Straight Flush,同花顺
+hand_royal_flush,Royal Flush,皇家同花顺
+ai_style_nit,Rock,岩石
+ai_style_tag,TAG,紧凶
+ai_style_lag,LAG,松凶
+ai_style_station,Calling Station,跟注站
+ai_style_maniac,Maniac,疯子
+session_title,Session Summary,本次战绩
+session_net,Net,盈亏
+session_hands,Hands,手数
+session_duration,Duration,时长
+session_best_hand,Best Hand,最佳牌型
+session_back_lobby,Back to Lobby,回大厅
+settings_title,Settings,设置
+settings_bgm,Music Volume,音乐音量
+settings_sfx,SFX Volume,音效音量
+settings_haptics,Haptics,触觉反馈
+settings_language,Language,语言
+settings_anim_speed,Animation Speed,动画速度
+settings_anim_normal,Normal,正常
+settings_anim_fast,Fast,快速
+settings_anim_instant,Instant,极速
+settings_timeout,Action Timer,行动倒计时
+settings_timeout_off,Off,关闭
+settings_left_handed,Left-handed Mode,左手模式
+settings_four_color,Four-color Deck,四色牌
+settings_keep_screen,Keep Screen On,屏幕常亮
+settings_text_scale,Large Text,大字号
+settings_replay_ftue,Replay Tutorial,重看引导
+settings_privacy,Privacy Policy,隐私政策
+settings_disclaimer,Disclaimer,免责声明
+settings_version,Version,版本
+settings_privacy_text,"This app collects no personal data. Everything is stored locally on your device.",本应用不收集、不传输任何个人数据，全部数据保存在设备本地。
+profile_title,Profile,个人资料
+profile_level,Level {level},等级 {level}
+profile_nickname,Nickname,昵称
+profile_stats,Statistics,统计
+stats_hands_played,Hands Played,总手数
+stats_win_rate,Win Rate,胜率
+stats_showdown_rate,Showdown Win,摊牌胜率
+stats_total_profit,Total Profit,总盈亏
+stats_biggest_pot,Biggest Pot,最大底池
+stats_best_hand,Best Hand,最佳牌型
+stats_win_streak,Best Streak,最长连胜
+stats_per_level,By Table,分桌统计
+ach_title,Achievements,成就
+ach_first_win,First Blood,首胜
+ach_win_straight,Straight Shooter,顺子达人
+ach_win_flush,Flush Hour,同花时刻
+ach_win_full_house,Full House,葫芦满座
+ach_win_quads,Quad Squad,四条战队
+ach_win_straight_flush,Steel Wheel,同花顺
+ach_win_royal_flush,Royal Blood,皇家同花顺
+ach_board_plays,Board Plays,公家牌
+ach_hand_of_god,The Hand of God,神之一手
+ach_streak_3,Hat Trick,三连胜
+ach_streak_5,On Fire,五连胜
+ach_streak_10,Unstoppable,十连胜
+ach_double_up,Double Up,单手翻倍
+ach_bluff_artist,Bluff Artist,诈唬艺术家
+ach_allin_warrior,All-in Warrior,All-in 战神
+ach_hands_100,Century,百手新人
+ach_hands_1000,Grinder,千手常客
+ach_hands_10000,Veteran,万手老手
+ach_millionaire,Millionaire,百万富翁
+ach_ten_millionaire,Tycoon,千万大亨
+ach_master_unlocked,Summit,登峰造极
+ach_unlocked_toast,Achievement unlocked: {name},成就达成：{name}
+ach_progress,{current}/{total},{current}/{total}
+leaderboard_title,Personal Records,个人纪录
+leaderboard_top_balance,Peak Balance,最高资产
+leaderboard_biggest_pot,Biggest Pot,最大单池
+leaderboard_longest_streak,Longest Streak,最长连胜
+leaderboard_total_profit,Total Profit,总盈利
+leaderboard_hand_types,Hand Type Wins,牌型获胜
+shop_title,Shop,商店
+shop_avatars,Avatars,头像
+shop_card_backs,Card Backs,卡背
+shop_themes,Table Themes,桌布
+shop_emotes,Emotes,表情
+shop_buy,Buy,购买
+shop_equip,Equip,装备
+shop_equipped,Equipped,已装备
+shop_owned,Owned,已拥有
+shop_need_level,Requires Lv.{level},需要等级 {level}
+shop_not_enough_coins,Not enough coins,金币不足
+shop_avatar_01,Smiley,微笑
+shop_avatar_02,Cool,墨镜酷哥
+shop_avatar_03,Cowboy,牛仔
+shop_avatar_04,Fox,狐狸
+shop_avatar_05,Panda,熊猫
+shop_avatar_06,Tiger,老虎
+shop_avatar_07,Lion,狮子
+shop_avatar_08,Dragon,神龙
+shop_avatar_09,Crown,王冠
+shop_avatar_10,Top Hat,礼帽绅士
+shop_avatar_11,Joker,小丑牌
+shop_avatar_12,Diamond,钻石
+shop_back_classic,Classic Blue,经典蓝
+shop_back_crimson,Crimson,绯红
+shop_back_emerald,Emerald,翡翠
+shop_back_midnight,Midnight,午夜
+shop_theme_green,Casino Green,赌场绿
+shop_theme_blue,Ocean Blue,海洋蓝
+shop_theme_red,Velvet Red,天鹅绒红
+shop_theme_royal,Royal Purple,皇家紫
+shop_emote_kiss,Kiss,飞吻
+shop_emote_tomato,Tomato,番茄
+shop_emote_dice,Dice,骰子
+shop_emote_laugh,LOL,大笑
+shop_emote_cry,Cry,大哭
+shop_emote_fire,Fire,火焰
+history_title,Hand History,手牌历史
+history_empty,No hands yet — go play!,还没有牌局记录，去打两把吧！
+history_replay,Replay,回放
+history_net,{net},{net}
+level_up_toast,Level {level}! +{reward} coins,升到 {level} 级！奖励 {reward} 金币
+ftue_next,Next,继续
+ftue_skip,Skip,跳过
+ftue_step_hole,"These are your hole cards — only you can see them.",这是你的两张底牌——只有你自己能看到。
+ftue_step_community,"Five community cards will be dealt here. Make your best 5-card hand from any combination.",公共牌会发在这里，共 5 张。用任意组合做出最好的五张牌。
+ftue_step_pot,"The pot collects all bets. Win it by having the best hand — or making everyone fold.",所有下注都进入底池。摊牌最大或让对手全弃牌就能赢池。
+ftue_step_actions,"Your action buttons: Fold, Check/Call, and Bet/Raise. The timer ring shows your remaining time.",这是行动按钮：Fold、Check/Call、Bet/Raise。头像外圈是行动倒计时。
+ftue_step_button,"The Ⓓ marks the dealer button. It moves clockwise every hand and decides acting order.",Ⓓ 是庄家钮，每手顺时针移动，决定行动顺序。
+fairness_title,Fair Dealing,发牌公平性
+fairness_text,"Each hand the full deck order is fixed after one shuffle; dealing never changes based on anyone's actions. AI opponents never see your cards or the deck. Replays let you verify every hand.",每手开局整副牌序一次性确定；发牌不因任何人的行动改变；AI 永远看不到你的底牌和未发的牌；手牌回放可复验全过程。

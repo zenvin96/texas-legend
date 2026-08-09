@@ -36,6 +36,7 @@ const STATS_DEFAULTS := {
 	"hand_type_counts": {},
 	"sessions_count": 0,
 	"total_play_seconds": 0,
+	"peak_balance": 0,  # 最高资产（R-6.3.1 本地排行榜）
 }
 
 var balance: int = 0
@@ -75,6 +76,7 @@ func _notification(what: int) -> void:
 func credit(amount: int) -> void:
 	assert(amount >= 0)
 	balance += amount
+	stats["peak_balance"] = maxi(int(stats.get("peak_balance", 0)), balance)
 	balance_changed.emit(balance)
 	_check_balance_achievements()
 	save_profile()
