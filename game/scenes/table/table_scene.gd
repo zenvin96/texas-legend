@@ -38,6 +38,8 @@ const HERO_CARDS_POS := Vector2(
 	(1080.0 - (HERO_CARD_SIZE.x * 2 + HERO_CARDS_SEP)) / 2.0, 1344)
 const HERO_SEAT_POS := Vector2((1080.0 - SeatUI.WIDTH) / 2.0, 1684)
 const ACTION_PANEL_POS := Vector2(20, 1900)
+## 提示条落点：英雄席位下方、预选行上方的窄条
+const TOAST_Y := 2012.0
 
 var seats: Dictionary = {}  # seat_index -> SeatUI
 var community_cards: Array[PlayingCard] = []
@@ -51,7 +53,6 @@ var _pot_label: Label
 var _hero_seat_ui: SeatUI
 var _hero_bet_label: Label
 var _hand_hint: Label
-var _toast_label: Label
 var _banner_label: Label
 var _menu: TableMenu
 
@@ -233,13 +234,6 @@ func _build_overlays() -> void:
 	_banner_label.size = Vector2(1080, 100)
 	add_child(_banner_label)
 
-	# 英雄席位下方、预选行上方的窄条
-	_toast_label = PokerStyle.body_label("", UIScale.BODY, PokerStyle.IVORY)
-	_toast_label.position = Vector2(0, 2012)
-	_toast_label.size = Vector2(1080, 62)
-	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	add_child(_toast_label)
-
 
 ## 牌桌菜单（设计稿）：只做视图，退出/补码交回 TableController 既有流程。
 func _build_menu() -> void:
@@ -310,13 +304,10 @@ func clear_banner() -> void:
 	_banner_label.text = ""
 
 
+## 牌桌的提示落在英雄席位下方、预选行上方的窄条里（比大厅的默认位置高）。
+## 控制器有 11 处调用，这里保留方法名当薄壳，转交全局 Toast。
 func show_toast(text: String, duration: float = 2.0) -> void:
-	_toast_label.text = text
-	var tween := create_tween()
-	tween.tween_interval(duration)
-	tween.tween_callback(func() -> void:
-		if _toast_label.text == text:
-			_toast_label.text = "")
+	Toast.show_at(text, TOAST_Y, "plain", duration)
 
 
 ## 表情飞掷动画（R-6.4.3）

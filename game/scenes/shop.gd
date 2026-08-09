@@ -20,7 +20,6 @@ const NAV_BOTTOM_MARGIN := 26.0
 var _balance_label: Label
 var _tab_buttons: Array[GoldButton] = []
 var _grid: GridContainer
-var _toast_label: Label
 var _current_type: String = "avatar"
 var _safe_top: float = 0.0
 
@@ -33,7 +32,6 @@ func _ready() -> void:
 	_build_content()
 	_build_tabs()
 	_build_bottom_nav()
-	_build_overlays()
 	PlayerData.balance_changed.connect(_on_balance_changed)
 	PlayerData.level_up.connect(_on_level_up)
 	_select_tab(0)
@@ -116,14 +114,6 @@ func _build_bottom_nav() -> void:
 	nav.size = Vector2(1040, BottomNav.NAV_HEIGHT)
 	add_child(nav)
 	nav.setup("shop")
-
-
-func _build_overlays() -> void:
-	_toast_label = PokerStyle.title_label("", UIScale.HEAD, PokerStyle.CORAL)
-	_toast_label.position = Vector2(0, _nav_top() - 96.0)
-	_toast_label.size = Vector2(1080, 82)
-	add_child(_toast_label)
-
 
 ## —— 页签 ——
 
@@ -327,9 +317,10 @@ func _on_buy_pressed(id: String) -> void:
 	if not bool(res.get("ok", false)):
 		match String(res.get("reason", "")):
 			"balance":
-				_show_toast(tr("shop_not_enough_coins"))
+				Toast.show_text(tr("shop_not_enough_coins"), "warn")
 			"level":
-				_show_toast(tr("shop_need_level").format({"level": res.get("need_level", 0)}))
+				Toast.show_text(
+					tr("shop_need_level").format({"level": res.get("need_level", 0)}), "warn")
 		return
 	if PlayerData.buy_item(id):
 		AudioManager.play_sfx("button")
@@ -354,12 +345,3 @@ func _on_level_up(_new_level: int, _reward: int) -> void:
 
 func _update_balance_label() -> void:
 	_balance_label.text = GameData.format_chips(PlayerData.balance)
-
-
-func _show_toast(text: String, duration: float = 2.0) -> void:
-	_toast_label.text = text
-	var tween := create_tween()
-	tween.tween_interval(duration)
-	tween.tween_callback(func() -> void:
-		if _toast_label.text == text:
-			_toast_label.text = "")

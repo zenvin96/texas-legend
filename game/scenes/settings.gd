@@ -19,7 +19,6 @@ const ANIM_SPEED_OPTIONS := [
 const TIMEOUT_OPTIONS := [15, 30, 60, 0]
 
 var _content: VBoxContainer
-var _toast_label: Label
 var _info_dialog: AcceptDialog
 
 
@@ -246,31 +245,14 @@ func _add_version_label() -> void:
 
 func _on_replay_ftue_pressed() -> void:
 	SettingsManager.set_value("ftue_seen", false)
-	_show_toast(tr("common_ok"))
+	Toast.show_text(tr("common_ok"))
 
 
 func _build_overlays() -> void:
-	_toast_label = Label.new()
-	_toast_label.position = Vector2(0, 2340 - 140)
-	_toast_label.size = Vector2(1080, 84)
-	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_toast_label.add_theme_font_size_override("font_size", UIScale.s(UIScale.HEAD))
-	_toast_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.95))
-	add_child(_toast_label)
-
 	_info_dialog = AcceptDialog.new()
 	_info_dialog.dialog_autowrap = true
 	_info_dialog.size = Vector2i(960, 1000)
 	add_child(_info_dialog)
-
-
-func _show_toast(text: String, duration: float = 2.0) -> void:
-	_toast_label.text = text
-	var tween := create_tween()
-	tween.tween_interval(duration)
-	tween.tween_callback(func() -> void:
-		if _toast_label.text == text:
-			_toast_label.text = "")
 
 
 func _show_dialog(title_key: String, text_key: String) -> void:

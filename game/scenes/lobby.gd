@@ -29,7 +29,6 @@ var _balance_label: Label
 var _daily_strip: HBoxContainer
 var _daily_inline_button: GoldButton
 var _list_vbox: VBoxContainer
-var _toast_label: Label
 
 var _daily_overlay: Control
 var _daily_rows_box: VBoxContainer
@@ -56,7 +55,6 @@ func _ready() -> void:
 	_build_bottom_nav()
 	_build_daily_popup()
 	_build_buyin_popup()
-	_build_toast()
 
 	PlayerData.balance_changed.connect(_on_balance_changed)
 	PlayerData.level_up.connect(_on_level_up)
@@ -247,25 +245,6 @@ func _build_bottom_nav() -> void:
 	nav.setup("lobby")
 
 
-## —— toast ——
-
-
-func _build_toast() -> void:
-	_toast_label = PokerStyle.title_label("", UIScale.HEAD, PokerStyle.TEAL)
-	_toast_label.position = Vector2(0, _nav_top() - 96.0)
-	_toast_label.size = Vector2(1080, 82)
-	add_child(_toast_label)
-
-
-func _show_toast(text: String, duration: float = 2.2) -> void:
-	_toast_label.text = text
-	var tween := create_tween()
-	tween.tween_interval(duration)
-	tween.tween_callback(func() -> void:
-		if _toast_label.text == text:
-			_toast_label.text = "")
-
-
 ## —— 弹层通用外壳 ——
 
 
@@ -373,7 +352,7 @@ func _on_daily_claim_pressed() -> void:
 
 func _on_daily_claimed(_day_index: int, amount: int) -> void:
 	AudioManager.play_sfx("daily")
-	_show_toast(tr("daily_claimed_toast").format({"amount": GameData.format_chips(amount)}))
+	Toast.show_text(tr("daily_claimed_toast").format({"amount": GameData.format_chips(amount)}))
 	_daily_overlay.visible = false
 	_refresh_daily_panel()
 
@@ -512,10 +491,10 @@ func _on_balance_changed(_new_balance: int) -> void:
 
 
 func _on_level_up(new_level: int, coin_reward: int) -> void:
-	_show_toast(tr("level_up_toast").format(
+	Toast.show_text(tr("level_up_toast").format(
 		{"level": new_level, "reward": GameData.format_chips(coin_reward)}))
 
 
 func _on_achievement_unlocked(_id: String, definition: Dictionary) -> void:
-	_show_toast(tr("ach_unlocked_toast").format(
+	Toast.show_text(tr("ach_unlocked_toast").format(
 		{"name": tr(String(definition.get("name_key", "")))}))
