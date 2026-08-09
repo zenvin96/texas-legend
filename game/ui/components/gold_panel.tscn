@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3 uid="uid://gold_panel_ph"]
+
+[ext_resource type="Script" path="res://game/ui/components/gold_panel.gd" id="1_gold_panel"]
+
+[node name="GoldPanel" type="PanelContainer"]
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("1_gold_panel")

@@ -13,9 +13,9 @@ lobby_daily_reward,Daily Bonus,每日奖励
 lobby_play,Play,开始游戏
 lobby_shop,Shop,商店
 lobby_profile,Profile,个人资料
-lobby_achievements,Achievements,成就
+lobby_achievements,Awards,成就
 lobby_leaderboard,Records,排行榜
-lobby_history,Hand History,手牌历史
+lobby_history,History,手牌历史
 lobby_settings,Settings,设置
 lobby_locked_hint,Unlock at balance {amount},余额达 {amount} 解锁
 lobby_buy_in,Buy-in,买入
@@ -155,8 +155,8 @@ leaderboard_total_profit,Total Profit,总盈利
 leaderboard_hand_types,Hand Type Wins,牌型获胜
 shop_title,Shop,商店
 shop_avatars,Avatars,头像
-shop_card_backs,Card Backs,卡背
-shop_themes,Table Themes,桌布
+shop_card_backs,Backs,卡背
+shop_themes,Themes,桌布
 shop_emotes,Emotes,表情
 shop_buy,Buy,购买
 shop_equip,Equip,装备
@@ -210,3 +210,12 @@ table_topup_to,Top up to {amount},补码至 {amount}
 table_topup_pending,Top-up applies next hand,补码将于下一手生效
 settings_hand_hint,Hand Hint,实时牌型提示
 settings_winner_highlight,Winner Highlight,获胜高亮播报
+menu_title,Table Menu,牌桌菜单
+menu_resume,Resume,继续游戏
+menu_history,Hand History,牌局历史
+menu_settings,Settings,设置
+menu_leave,Leave Table,退出牌局
+menu_topup,Top Up,补码
+menu_sfx,SFX,音效
+menu_vibration,Vibration,振动
+table_subtitle,Royal Table,皇家牌局

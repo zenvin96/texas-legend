@@ -23,24 +23,21 @@ func _build_background() -> void:
 
 
 func _safe_area_top() -> float:
-	var safe := DisplayServer.get_display_safe_area()
-	var win_size := DisplayServer.window_get_size()
-	if win_size.y <= 0:
-		return 0.0
-	return float(safe.position.y) * (2340.0 / float(win_size.y))
+	return PokerStyle.safe_top()
 
 
 func _build_top_bar() -> void:
 	var safe_top := _safe_area_top()
 	var bar := HBoxContainer.new()
 	bar.position = Vector2(20, 16 + safe_top)
-	bar.size = Vector2(1040, 92)
+	bar.size = Vector2(1040, 120)
 	add_child(bar)
 
 	var back := Button.new()
 	back.text = "‹ %s" % tr("common_back")
-	back.custom_minimum_size = Vector2(196, 92)
-	back.add_theme_font_size_override("font_size", UIScale.s(30))
+	back.custom_minimum_size = Vector2(250, 96)
+	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	back.add_theme_font_size_override("font_size", UIScale.s(UIScale.BODY))
 	back.pressed.connect(_on_back_pressed)
 	bar.add_child(back)
 
@@ -49,12 +46,13 @@ func _build_top_bar() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", UIScale.s(36))
+	PokerType.apply(title, PokerType.title())
+	title.add_theme_font_size_override("font_size", UIScale.s(UIScale.TITLE))
 	bar.add_child(title)
 
 	# 与返回按钮等宽的占位，使标题真正居中（R-7 通用页头布局）
 	var spacer := Control.new()
-	spacer.custom_minimum_size = Vector2(196, 92)
+	spacer.custom_minimum_size = Vector2(250, 96)
 	bar.add_child(spacer)
 
 
@@ -66,7 +64,7 @@ func _build_content() -> void:
 	var safe_top := _safe_area_top()
 	var scroll := ScrollContainer.new()
 	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
-	scroll.offset_top = 132 + safe_top
+	scroll.offset_top = 160 + safe_top
 	scroll.offset_bottom = -24
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(scroll)
@@ -120,7 +118,7 @@ func _build_stat_grid(parent: VBoxContainer) -> void:
 
 func _build_stat_card(title_key: String, value_text: String, value_color: Color) -> PanelContainer:
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(0, 176)
+	panel.custom_minimum_size = Vector2(0, 200)
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.add_theme_stylebox_override("panel", _card_style())
 
@@ -131,13 +129,14 @@ func _build_stat_card(title_key: String, value_text: String, value_color: Color)
 	var title := Label.new()
 	title.text = tr(title_key)
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	title.add_theme_font_size_override("font_size", UIScale.s(26))
+	title.add_theme_font_size_override("font_size", UIScale.s(UIScale.LABEL))
 	title.add_theme_color_override("font_color", Color(0.75, 0.78, 0.85))
 	vbox.add_child(title)
 
 	var value := Label.new()
 	value.text = value_text
-	value.add_theme_font_size_override("font_size", UIScale.s(44))
+	PokerType.apply(value, PokerType.numeric())
+	value.add_theme_font_size_override("font_size", UIScale.s(UIScale.HERO))
 	value.add_theme_color_override("font_color", value_color)
 	vbox.add_child(value)
 
@@ -152,7 +151,8 @@ func _build_hand_type_section(parent: VBoxContainer) -> void:
 
 	var title := Label.new()
 	title.text = tr("leaderboard_hand_types")
-	title.add_theme_font_size_override("font_size", UIScale.s(32))
+	PokerType.apply(title, PokerType.title())
+	title.add_theme_font_size_override("font_size", UIScale.s(UIScale.HEAD))
 	title.add_theme_color_override("font_color", GOLD)
 	section.add_child(title)
 
@@ -170,7 +170,7 @@ func _build_hand_type_section(parent: VBoxContainer) -> void:
 
 func _build_hand_type_row(name_key: String, count: int) -> PanelContainer:
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(0, 88)
+	panel.custom_minimum_size = Vector2(0, 116)
 	panel.add_theme_stylebox_override("panel", _card_style())
 
 	var row := HBoxContainer.new()
@@ -180,13 +180,14 @@ func _build_hand_type_row(name_key: String, count: int) -> PanelContainer:
 	name_label.text = tr(name_key)
 	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_label.add_theme_font_size_override("font_size", UIScale.s(28))
+	name_label.add_theme_font_size_override("font_size", UIScale.s(UIScale.BODY))
 	row.add_child(name_label)
 
 	var count_label := Label.new()
 	count_label.text = "× %d" % count
 	count_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	count_label.add_theme_font_size_override("font_size", UIScale.s(28))
+	PokerType.apply(count_label, PokerType.numeric())
+	count_label.add_theme_font_size_override("font_size", UIScale.s(UIScale.BODY))
 	count_label.add_theme_color_override("font_color", Color(0.7, 0.9, 1.0))
 	row.add_child(count_label)
 

@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3 uid="uid://table_menu_ph"]
+
+[ext_resource type="Script" path="res://game/ui/components/table_menu.gd" id="1_table_menu"]
+
+[node name="TableMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("1_table_menu")

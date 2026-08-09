@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3 uid="uid://bottom_nav_ph"]
+
+[ext_resource type="Script" path="res://game/ui/components/bottom_nav.gd" id="1_bottom_nav"]
+
+[node name="BottomNav" type="Control"]
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("1_bottom_nav")

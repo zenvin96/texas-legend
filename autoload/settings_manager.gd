@@ -35,6 +35,7 @@ func _ready() -> void:
 				_data[key] = result["data"][key]
 	_apply_side_effects("language", _data["language"])
 	_apply_side_effects("keep_screen_on", _data["keep_screen_on"])
+	_apply_side_effects("text_scale", _data["text_scale"])
 
 
 func get_value(key: String):
@@ -66,3 +67,6 @@ func _apply_side_effects(key: String, value) -> void:
 			TranslationServer.set_locale(String(value))
 		"keep_screen_on":
 			DisplayServer.screen_set_keep_on(bool(value))
+		"text_scale":
+			# 主题兜底字号（对话框/下拉菜单）不经过 UIScale.s()，要在这里跟着放大
+			UIScale.apply_theme_default()

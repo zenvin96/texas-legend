@@ -4,10 +4,10 @@ extends Control
 ## 行动倒计时、大字号、重看引导、隐私政策/免责声明/发牌公平性、版本号。
 ## 所有控件初值来自 SettingsManager.get_value；改值即经 SettingsManager.set_value 落盘。
 
-const ROW_MIN_HEIGHT := 96.0
-const CONTROL_MIN_HEIGHT := 88.0
-const LABEL_FONT_SIZE := 30
-const CONTROL_FONT_SIZE := 28
+const ROW_MIN_HEIGHT := 116.0
+const CONTROL_MIN_HEIGHT := 96.0
+const LABEL_FONT_SIZE := UIScale.BODY
+const CONTROL_FONT_SIZE := UIScale.LABEL
 
 ## [tr_key, anim_speed 取值]（R-7.4.3）
 const ANIM_SPEED_OPTIONS := [
@@ -39,24 +39,21 @@ func _build_background() -> void:
 
 
 func _safe_top() -> float:
-	# 刘海/圆角安全区下移顶栏（R-15.3）
-	var safe := DisplayServer.get_display_safe_area()
-	var win_size := DisplayServer.window_get_size()
-	if win_size.y <= 0:
-		return 0.0
-	return float(safe.position.y) * (2340.0 / float(win_size.y))
+	# 刘海/圆角安全区下移顶栏（R-15.3）；桌面窗口恒为 0
+	return PokerStyle.safe_top()
 
 
 func _build_top_bar() -> void:
 	var top := _safe_top()
 	var bar := HBoxContainer.new()
 	bar.position = Vector2(20, 16 + top)
-	bar.size = Vector2(1040, 80)
+	bar.size = Vector2(1040, 120)
 	add_child(bar)
 	var back := Button.new()
 	back.text = "‹ %s" % tr("common_back")
-	back.custom_minimum_size = Vector2(190, CONTROL_MIN_HEIGHT)
-	back.add_theme_font_size_override("font_size", UIScale.s(30))
+	back.custom_minimum_size = Vector2(250, CONTROL_MIN_HEIGHT)
+	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	back.add_theme_font_size_override("font_size", UIScale.s(UIScale.BODY))
 	back.pressed.connect(func() -> void: SceneRouter.goto("lobby"))
 	bar.add_child(back)
 	var title := Label.new()
@@ -64,18 +61,19 @@ func _build_top_bar() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", UIScale.s(34))
+	PokerType.apply(title, PokerType.title())
+	title.add_theme_font_size_override("font_size", UIScale.s(UIScale.TITLE))
 	bar.add_child(title)
 	var spacer := Control.new()
-	spacer.custom_minimum_size = Vector2(190, CONTROL_MIN_HEIGHT)
+	spacer.custom_minimum_size = Vector2(250, CONTROL_MIN_HEIGHT)
 	bar.add_child(spacer)
 
 
 func _build_content() -> void:
 	var top := _safe_top()
 	var scroll := ScrollContainer.new()
-	scroll.position = Vector2(0, 112 + top)
-	scroll.size = Vector2(1080, 2340 - 112 - top - 24)
+	scroll.position = Vector2(0, 152 + top)
+	scroll.size = Vector2(1080, 2340 - 152 - top - 24)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(scroll)
 
@@ -121,7 +119,7 @@ func _build_content() -> void:
 func _row_label(text: String) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_size_override("font_size", LABEL_FONT_SIZE)
+	label.add_theme_font_size_override("font_size", UIScale.s(LABEL_FONT_SIZE))
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -150,12 +148,9 @@ func _add_toggle_row(label_key: String, setting_key: String) -> void:
 	row.custom_minimum_size = Vector2(0, ROW_MIN_HEIGHT)
 	_content.add_child(row)
 	row.add_child(_row_label(tr(label_key)))
-	var check := CheckButton.new()
-	check.button_pressed = bool(SettingsManager.get_value(setting_key))
-	check.custom_minimum_size = Vector2(140, CONTROL_MIN_HEIGHT)
-	check.toggled.connect(
-		func(pressed: bool) -> void: SettingsManager.set_value(setting_key, pressed))
-	row.add_child(check)
+	row.add_child(PokerStyle.toggle_button(
+		bool(SettingsManager.get_value(setting_key)),
+		func(pressed: bool) -> void: SettingsManager.set_value(setting_key, pressed)))
 
 
 func _add_text_scale_row() -> void:
@@ -163,12 +158,12 @@ func _add_text_scale_row() -> void:
 	row.custom_minimum_size = Vector2(0, ROW_MIN_HEIGHT)
 	_content.add_child(row)
 	row.add_child(_row_label(tr("settings_text_scale")))
-	var check := CheckButton.new()
-	check.button_pressed = float(SettingsManager.get_value("text_scale")) > 1.0
-	check.custom_minimum_size = Vector2(140, CONTROL_MIN_HEIGHT)
-	check.toggled.connect(func(pressed: bool) -> void:
-		SettingsManager.set_value("text_scale", 1.15 if pressed else 1.0))
-	row.add_child(check)
+	row.add_child(PokerStyle.toggle_button(
+		float(SettingsManager.get_value("text_scale")) > 1.0,
+		func(pressed: bool) -> void:
+			SettingsManager.set_value("text_scale", 1.15 if pressed else 1.0)
+			# 字号是在场景构建时读取的，改完立即重建本页才能所见即所得
+			get_tree().reload_current_scene()))
 
 
 func _add_language_row() -> void:
@@ -177,8 +172,8 @@ func _add_language_row() -> void:
 	_content.add_child(row)
 	row.add_child(_row_label(tr("settings_language")))
 	var option := OptionButton.new()
-	option.custom_minimum_size = Vector2(280, CONTROL_MIN_HEIGHT)
-	option.add_theme_font_size_override("font_size", CONTROL_FONT_SIZE)
+	option.custom_minimum_size = Vector2(320, CONTROL_MIN_HEIGHT)
+	option.add_theme_font_size_override("font_size", UIScale.s(CONTROL_FONT_SIZE))
 	# 语言选择器条目按惯例以本族语自称展示（中文/English），不随界面语言翻译
 	option.add_item("中文", 0)
 	option.add_item("English", 1)
@@ -197,8 +192,8 @@ func _add_anim_speed_row() -> void:
 	_content.add_child(row)
 	row.add_child(_row_label(tr("settings_anim_speed")))
 	var option := OptionButton.new()
-	option.custom_minimum_size = Vector2(280, CONTROL_MIN_HEIGHT)
-	option.add_theme_font_size_override("font_size", CONTROL_FONT_SIZE)
+	option.custom_minimum_size = Vector2(320, CONTROL_MIN_HEIGHT)
+	option.add_theme_font_size_override("font_size", UIScale.s(CONTROL_FONT_SIZE))
 	var values: Array[String] = []
 	for pair: Array in ANIM_SPEED_OPTIONS:
 		option.add_item(tr(String(pair[0])))
@@ -216,8 +211,8 @@ func _add_timeout_row() -> void:
 	_content.add_child(row)
 	row.add_child(_row_label(tr("settings_timeout")))
 	var option := OptionButton.new()
-	option.custom_minimum_size = Vector2(280, CONTROL_MIN_HEIGHT)
-	option.add_theme_font_size_override("font_size", CONTROL_FONT_SIZE)
+	option.custom_minimum_size = Vector2(320, CONTROL_MIN_HEIGHT)
+	option.add_theme_font_size_override("font_size", UIScale.s(CONTROL_FONT_SIZE))
 	for seconds: int in TIMEOUT_OPTIONS:
 		option.add_item(tr("settings_timeout_off") if seconds == 0 else str(seconds))
 	var current := int(SettingsManager.get_value("action_timeout"))
@@ -232,7 +227,7 @@ func _add_button_row(label_key: String, on_pressed: Callable) -> void:
 	button.text = tr(label_key)
 	button.custom_minimum_size = Vector2(0, CONTROL_MIN_HEIGHT)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	button.add_theme_font_size_override("font_size", CONTROL_FONT_SIZE)
+	button.add_theme_font_size_override("font_size", UIScale.s(CONTROL_FONT_SIZE))
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.pressed.connect(on_pressed)
 	_content.add_child(button)
@@ -243,7 +238,7 @@ func _add_version_label() -> void:
 	var version := String(ProjectSettings.get_setting("application/config/version", ""))
 	label.text = "%s %s" % [tr("settings_version"), version]
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", UIScale.s(26))
+	label.add_theme_font_size_override("font_size", UIScale.s(UIScale.CAPTION))
 	label.add_theme_color_override("font_color", Color(1, 1, 1, 0.6))
 	label.custom_minimum_size = Vector2(0, 60)
 	_content.add_child(label)
@@ -257,15 +252,15 @@ func _on_replay_ftue_pressed() -> void:
 func _build_overlays() -> void:
 	_toast_label = Label.new()
 	_toast_label.position = Vector2(0, 2340 - 140)
-	_toast_label.size = Vector2(1080, 60)
+	_toast_label.size = Vector2(1080, 84)
 	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_toast_label.add_theme_font_size_override("font_size", UIScale.s(28))
+	_toast_label.add_theme_font_size_override("font_size", UIScale.s(UIScale.HEAD))
 	_toast_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.95))
 	add_child(_toast_label)
 
 	_info_dialog = AcceptDialog.new()
 	_info_dialog.dialog_autowrap = true
-	_info_dialog.size = Vector2i(920, 900)
+	_info_dialog.size = Vector2i(960, 1000)
 	add_child(_info_dialog)
 
 
@@ -282,6 +277,6 @@ func _show_dialog(title_key: String, text_key: String) -> void:
 	_info_dialog.title = tr(title_key)
 	_info_dialog.dialog_text = tr(text_key)
 	_info_dialog.ok_button_text = tr("common_close")
-	_info_dialog.get_ok_button().add_theme_font_size_override("font_size", CONTROL_FONT_SIZE)
-	_info_dialog.get_label().add_theme_font_size_override("font_size", UIScale.s(26))
+	_info_dialog.get_ok_button().add_theme_font_size_override("font_size", UIScale.s(CONTROL_FONT_SIZE))
+	_info_dialog.get_label().add_theme_font_size_override("font_size", UIScale.s(UIScale.BODY))
 	_info_dialog.popup_centered()

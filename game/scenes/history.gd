@@ -2,7 +2,7 @@ extends Control
 ## 手牌历史列表（PRD 第 8 章）：PlayerData.read_history() 逆序（最新在前）垂直滚动。
 ## 每行（R-8.2）：时间 / 桌型 / 我的底牌 / 盈亏（红绿）/ 最终牌型；点击「回放」进牌桌重演（R-8.3）。
 
-const ROW_HEIGHT := 176.0
+const ROW_HEIGHT := 200.0
 const ROW_SPACING := 16.0
 const CONTENT_WIDTH := 1040.0
 
@@ -36,34 +36,31 @@ func _build_background() -> void:
 
 
 func _build_top_bar() -> void:
-	var safe_top := 0.0
-	var safe := DisplayServer.get_display_safe_area()
-	var win_size := DisplayServer.window_get_size()
-	if win_size.y > 0:
-		safe_top = float(safe.position.y) * (2340.0 / float(win_size.y))
+	var safe_top := PokerStyle.safe_top()
 
 	var back := Button.new()
 	back.text = "‹ %s" % tr("common_back")
 	back.position = Vector2(20, 36 + safe_top)
-	back.custom_minimum_size = Vector2(180, 96)
-	back.add_theme_font_size_override("font_size", UIScale.s(30))
+	back.custom_minimum_size = Vector2(250, 96)
+	back.add_theme_font_size_override("font_size", UIScale.s(UIScale.BODY))
 	back.pressed.connect(_on_back_pressed)
 	add_child(back)
 
 	_title_label = Label.new()
 	_title_label.text = tr("history_title")
-	_title_label.position = Vector2(0, 44 + safe_top)
-	_title_label.size = Vector2(1080, 60)
+	_title_label.position = Vector2(0, 40 + safe_top)
+	_title_label.size = Vector2(1080, 100)
 	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title_label.add_theme_font_size_override("font_size", UIScale.s(40))
+	PokerType.apply(_title_label, PokerType.title())
+	_title_label.add_theme_font_size_override("font_size", UIScale.s(UIScale.TITLE))
 	_title_label.add_theme_color_override("font_color", Color(1, 1, 1))
 	add_child(_title_label)
 
 
 func _build_list() -> void:
 	var scroll := ScrollContainer.new()
-	scroll.position = Vector2(20, 170)
-	scroll.size = Vector2(CONTENT_WIDTH, 2340 - 170 - 40)
+	scroll.position = Vector2(20, 216)
+	scroll.size = Vector2(CONTENT_WIDTH, 2340 - 216 - 40)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(scroll)
 
@@ -77,7 +74,7 @@ func _build_list() -> void:
 	_empty_label.position = Vector2(20, 900)
 	_empty_label.size = Vector2(CONTENT_WIDTH, 80)
 	_empty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_empty_label.add_theme_font_size_override("font_size", UIScale.s(30))
+	_empty_label.add_theme_font_size_override("font_size", UIScale.s(UIScale.BODY))
 	_empty_label.add_theme_color_override("font_color", COLOR_TIME)
 	_empty_label.visible = false
 	add_child(_empty_label)
@@ -127,13 +124,13 @@ func _build_row(record: Dictionary) -> PanelContainer:
 
 	var time_label := Label.new()
 	time_label.text = _format_time(int(record.get("ts", 0)))
-	time_label.add_theme_font_size_override("font_size", UIScale.s(24))
+	time_label.add_theme_font_size_override("font_size", UIScale.s(UIScale.CAPTION))
 	time_label.add_theme_color_override("font_color", COLOR_TIME)
 	top_line.add_child(time_label)
 
 	var table_label := Label.new()
 	table_label.text = _table_name(String(record.get("table_id", "")))
-	table_label.add_theme_font_size_override("font_size", UIScale.s(26))
+	table_label.add_theme_font_size_override("font_size", UIScale.s(UIScale.LABEL))
 	table_label.add_theme_color_override("font_color", COLOR_TABLE)
 	top_line.add_child(table_label)
 
@@ -143,7 +140,8 @@ func _build_row(record: Dictionary) -> PanelContainer:
 
 	var hole_label := Label.new()
 	hole_label.text = _format_hole(record.get("hero_hole", []))
-	hole_label.add_theme_font_size_override("font_size", UIScale.s(30))
+	PokerType.apply(hole_label, PokerType.numeric())
+	hole_label.add_theme_font_size_override("font_size", UIScale.s(UIScale.HEAD))
 	hole_label.add_theme_color_override("font_color", COLOR_HOLE)
 	bottom_line.add_child(hole_label)
 
@@ -151,12 +149,12 @@ func _build_row(record: Dictionary) -> PanelContainer:
 	if rank_key != "":
 		var rank_label := Label.new()
 		rank_label.text = tr(rank_key)
-		rank_label.add_theme_font_size_override("font_size", UIScale.s(24))
+		rank_label.add_theme_font_size_override("font_size", UIScale.s(UIScale.LABEL))
 		rank_label.add_theme_color_override("font_color", COLOR_RANK)
 		bottom_line.add_child(rank_label)
 
 	var side := VBoxContainer.new()
-	side.custom_minimum_size = Vector2(220, 0)
+	side.custom_minimum_size = Vector2(330, 0)
 	side.alignment = BoxContainer.ALIGNMENT_CENTER
 	side.add_theme_constant_override("separation", 8)
 	row.add_child(side)
@@ -165,14 +163,15 @@ func _build_row(record: Dictionary) -> PanelContainer:
 	var net_label := Label.new()
 	net_label.text = tr("history_net").format({"net": _format_net(net)})
 	net_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	net_label.add_theme_font_size_override("font_size", UIScale.s(28))
+	PokerType.apply(net_label, PokerType.numeric())
+	net_label.add_theme_font_size_override("font_size", UIScale.s(UIScale.BODY))
 	net_label.add_theme_color_override("font_color", COLOR_WIN if net >= 0 else COLOR_LOSS)
 	side.add_child(net_label)
 
 	var replay_btn := Button.new()
 	replay_btn.text = tr("history_replay")
-	replay_btn.custom_minimum_size = Vector2(200, 88)
-	replay_btn.add_theme_font_size_override("font_size", UIScale.s(26))
+	replay_btn.custom_minimum_size = Vector2(266, 96)
+	replay_btn.add_theme_font_size_override("font_size", UIScale.s(UIScale.LABEL))
 	replay_btn.pressed.connect(_on_replay_pressed.bind(record))
 	side.add_child(replay_btn)
 

@@ -18,3 +18,6 @@ mono_crash.*.json
 # System/tool-specific ignores
 .DS_Store
 *.tmp
+
+# Xcode per-user state
+xcuserdata/

@@ -38,21 +38,18 @@ func _ready() -> void:
 
 
 func _build_top_bar() -> float:
-	var safe_top := 0.0
-	var safe := DisplayServer.get_display_safe_area()
-	var win_size := DisplayServer.window_get_size()
-	if win_size.y > 0:
-		safe_top = float(safe.position.y) * (2340.0 / float(win_size.y))
+	var safe_top := PokerStyle.safe_top()
 
 	var bar := HBoxContainer.new()
 	bar.position = Vector2(20, 16 + safe_top)
-	bar.size = Vector2(1040, MIN_TOUCH)
+	bar.size = Vector2(1040, 120)
 	add_child(bar)
 
 	var back := Button.new()
 	back.text = "‹ %s" % tr("common_back")
-	back.custom_minimum_size = Vector2(190, MIN_TOUCH)
-	back.add_theme_font_size_override("font_size", UIScale.s(30))
+	back.custom_minimum_size = Vector2(250, 96)
+	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	back.add_theme_font_size_override("font_size", UIScale.s(UIScale.BODY))
 	back.pressed.connect(func() -> void: SceneRouter.goto("lobby"))
 	bar.add_child(back)
 
@@ -60,15 +57,16 @@ func _build_top_bar() -> float:
 	title.text = tr("profile_title")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", UIScale.s(34))
+	PokerType.apply(title, PokerType.title())
+	title.add_theme_font_size_override("font_size", UIScale.s(UIScale.TITLE))
 	title.add_theme_color_override("font_color", TEXT_COLOR)
 	bar.add_child(title)
 
 	var spacer := Control.new()
-	spacer.custom_minimum_size = Vector2(190, MIN_TOUCH)
+	spacer.custom_minimum_size = Vector2(250, 96)
 	bar.add_child(spacer)
 
-	return 16 + safe_top + MIN_TOUCH + 20.0
+	return 16 + safe_top + 120.0 + 20.0
 
 
 func _build_scroll_content(top_offset: float) -> void:
@@ -146,7 +144,7 @@ func _build_identity_block() -> Control:
 	_nickname_edit.max_length = 20
 	_nickname_edit.custom_minimum_size = Vector2(460, MIN_TOUCH)
 	_nickname_edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_nickname_edit.add_theme_font_size_override("font_size", UIScale.s(30))
+	_nickname_edit.add_theme_font_size_override("font_size", UIScale.s(UIScale.BODY))
 	_nickname_edit.text_submitted.connect(func(_t: String) -> void:
 		_commit_nickname(_nickname_edit.text)
 		_nickname_edit.release_focus())
@@ -178,7 +176,8 @@ func _build_level_block() -> Control:
 
 	_level_label = Label.new()
 	_level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_level_label.add_theme_font_size_override("font_size", UIScale.s(32))
+	PokerType.apply(_level_label, PokerType.numeric())
+	_level_label.add_theme_font_size_override("font_size", UIScale.s(UIScale.HEAD))
 	_level_label.add_theme_color_override("font_color", ACCENT_COLOR)
 	box.add_child(_level_label)
 
@@ -203,7 +202,7 @@ func _build_level_block() -> Control:
 
 	_xp_text_label = Label.new()
 	_xp_text_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_xp_text_label.add_theme_font_size_override("font_size", UIScale.s(22))
+	_xp_text_label.add_theme_font_size_override("font_size", UIScale.s(UIScale.CAPTION))
 	_xp_text_label.add_theme_color_override("font_color", MUTED_COLOR)
 	box.add_child(_xp_text_label)
 
@@ -230,7 +229,7 @@ func _build_stats_panel() -> Control:
 
 	var title := Label.new()
 	title.text = tr("profile_stats")
-	title.add_theme_font_size_override("font_size", UIScale.s(28))
+	title.add_theme_font_size_override("font_size", UIScale.s(UIScale.HEAD))
 	title.add_theme_color_override("font_color", TEXT_COLOR)
 	content.add_child(title)
 
@@ -247,18 +246,19 @@ func _build_stats_panel() -> Control:
 
 func _make_stat_row(label_key: String) -> Control:
 	var row := HBoxContainer.new()
-	row.custom_minimum_size = Vector2(0, 44)
+	row.custom_minimum_size = Vector2(0, 76)
 
 	var label := Label.new()
 	label.text = tr(label_key)
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label.add_theme_font_size_override("font_size", UIScale.s(26))
+	label.add_theme_font_size_override("font_size", UIScale.s(UIScale.BODY))
 	label.add_theme_color_override("font_color", MUTED_COLOR)
 	row.add_child(label)
 
 	var value := Label.new()
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	value.add_theme_font_size_override("font_size", UIScale.s(26))
+	PokerType.apply(value, PokerType.numeric())
+	value.add_theme_font_size_override("font_size", UIScale.s(UIScale.BODY))
 	value.add_theme_color_override("font_color", TEXT_COLOR)
 	row.add_child(value)
 
@@ -318,7 +318,7 @@ func _build_per_level_panel() -> Control:
 
 	var title := Label.new()
 	title.text = tr("stats_per_level")
-	title.add_theme_font_size_override("font_size", UIScale.s(28))
+	title.add_theme_font_size_override("font_size", UIScale.s(UIScale.HEAD))
 	title.add_theme_color_override("font_color", TEXT_COLOR)
 	content.add_child(title)
 
@@ -328,16 +328,16 @@ func _build_per_level_panel() -> Control:
 	header.add_child(header_spacer)
 	var hands_header := Label.new()
 	hands_header.text = tr("session_hands")
-	hands_header.custom_minimum_size = Vector2(140, 0)
+	hands_header.custom_minimum_size = Vector2(180, 0)
 	hands_header.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	hands_header.add_theme_font_size_override("font_size", UIScale.s(20))
+	hands_header.add_theme_font_size_override("font_size", UIScale.s(UIScale.CAPTION))
 	hands_header.add_theme_color_override("font_color", MUTED_COLOR)
 	header.add_child(hands_header)
 	var profit_header := Label.new()
 	profit_header.text = tr("stats_total_profit")
-	profit_header.custom_minimum_size = Vector2(180, 0)
+	profit_header.custom_minimum_size = Vector2(270, 0)
 	profit_header.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	profit_header.add_theme_font_size_override("font_size", UIScale.s(20))
+	profit_header.add_theme_font_size_override("font_size", UIScale.s(UIScale.CAPTION))
 	profit_header.add_theme_color_override("font_color", MUTED_COLOR)
 	header.add_child(profit_header)
 	content.add_child(header)
@@ -350,26 +350,28 @@ func _build_per_level_panel() -> Control:
 
 func _make_level_row(table_def: Dictionary) -> Control:
 	var row := HBoxContainer.new()
-	row.custom_minimum_size = Vector2(0, 44)
+	row.custom_minimum_size = Vector2(0, 76)
 
 	var name_label := Label.new()
 	name_label.text = tr(String(table_def["name_key"]))
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_label.add_theme_font_size_override("font_size", UIScale.s(26))
+	name_label.add_theme_font_size_override("font_size", UIScale.s(UIScale.BODY))
 	name_label.add_theme_color_override("font_color", TEXT_COLOR)
 	row.add_child(name_label)
 
 	var hands_label := Label.new()
-	hands_label.custom_minimum_size = Vector2(140, 0)
+	hands_label.custom_minimum_size = Vector2(180, 0)
 	hands_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	hands_label.add_theme_font_size_override("font_size", UIScale.s(26))
+	PokerType.apply(hands_label, PokerType.numeric())
+	hands_label.add_theme_font_size_override("font_size", UIScale.s(UIScale.BODY))
 	hands_label.add_theme_color_override("font_color", TEXT_COLOR)
 	row.add_child(hands_label)
 
 	var profit_label := Label.new()
-	profit_label.custom_minimum_size = Vector2(180, 0)
+	profit_label.custom_minimum_size = Vector2(270, 0)
 	profit_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	profit_label.add_theme_font_size_override("font_size", UIScale.s(26))
+	PokerType.apply(profit_label, PokerType.numeric())
+	profit_label.add_theme_font_size_override("font_size", UIScale.s(UIScale.BODY))
 	row.add_child(profit_label)
 
 	_per_level_rows[String(table_def["id"])] = {"hands": hands_label, "profit": profit_label}

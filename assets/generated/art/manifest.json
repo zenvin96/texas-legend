@@ -1,0 +1,334 @@
+{
+  "generator": "tools/gen_art_assets.py",
+  "generation_route": "codex_builtin_imagegen",
+  "global_style": "luxury casino aesthetic, deep emerald green and champagne gold palette, dark moody cinematic lighting, rich but not neon, photorealistic rendering, no text, no watermark, no UI elements",
+  "files": [
+    {
+      "file": "avatar_01.png",
+      "key": "avatar_01",
+      "group": "avatars",
+      "purpose": "Player-seat and shop avatar; circular alpha-masked portrait",
+      "size": [
+        512,
+        512
+      ],
+      "api_source_size": "1024x1024",
+      "model": "codex built-in imagegen",
+      "quality": "service-default",
+      "prompt": "Use case: photorealistic-natural. Asset type: a small circular player avatar for a premium mobile poker game. Square close-up bust portrait or centered emblem, strictly front-facing and centered. The face, head, or object must occupy roughly 78 percent of the image and remain instantly recognizable at 120 pixels. Keep at least 8 percent safe padding on every side. No full body, no hands, no secondary subject, no busy scenery. Backdrop: a simple deep emerald-green to near-black radial gradient, darkest at the edge, opaque and free of objects. Large readable silhouette, crisp facial features or facets, realistic materials, soft champagne-gold rim light. Primary subject: A friendly young adult man with a warm genuine smile, neat dark hair, and a relaxed deep-green casual suit jacket over an ivory shirt, front-facing half-bust portrait. No words, letters, numbers, typography, signage, watermark, logo, brand mark, UI border, decorative frame, button, interface element, neon cyberpunk lighting, fluorescent colors, cartoon outlines, cards, chips, or people unless the named avatar subject explicitly requires one character. Unified visual style: luxury casino aesthetic, deep emerald green and champagne gold palette, dark moody cinematic lighting, rich but not neon, photorealistic rendering, no text, no watermark, no UI elements",
+      "generated": true
+    },
+    {
+      "file": "avatar_02.png",
+      "key": "avatar_02",
+      "group": "avatars",
+      "purpose": "Player-seat and shop avatar; circular alpha-masked portrait",
+      "size": [
+        512,
+        512
+      ],
+      "api_source_size": "1024x1024",
+      "model": "codex built-in imagegen",
+      "quality": "service-default",
+      "prompt": "Use case: photorealistic-natural. Asset type: a small circular player avatar for a premium mobile poker game. Square close-up bust portrait or centered emblem, strictly front-facing and centered. The face, head, or object must occupy roughly 78 percent of the image and remain instantly recognizable at 120 pixels. Keep at least 8 percent safe padding on every side. No full body, no hands, no secondary subject, no busy scenery. Backdrop: a simple deep emerald-green to near-black radial gradient, darkest at the edge, opaque and free of objects. Large readable silhouette, crisp facial features or facets, realistic materials, soft champagne-gold rim light. Primary subject: A cool adult man wearing sleek dark sunglasses and a tailored black shirt, controlled stern expression, strong jawline, front-facing half-bust portrait. No words, letters, numbers, typography, signage, watermark, logo, brand mark, UI border, decorative frame, button, interface element, neon cyberpunk lighting, fluorescent colors, cartoon outlines, cards, chips, or people unless the named avatar subject explicitly requires one character. Unified visual style: luxury casino aesthetic, deep emerald green and champagne gold palette, dark moody cinematic lighting, rich but not neon, photorealistic rendering, no text, no watermark, no UI elements",
+      "generated": true
+    },
+    {
+      "file": "avatar_03.png",
+      "key": "avatar_03",
+      "group": "avatars",
+      "purpose": "Player-seat and shop avatar; circular alpha-masked portrait",
+      "size": [
+        512,
+        512
+      ],
+      "api_source_size": "1024x1024",
+      "model": "codex built-in imagegen",
+      "quality": "service-default",
+      "prompt": "Use case: photorealistic-natural. Asset type: a small circular player avatar for a premium mobile poker game. Square close-up bust portrait or centered emblem, strictly front-facing and centered. The face, head, or object must occupy roughly 78 percent of the image and remain instantly recognizable at 120 pixels. Keep at least 8 percent safe padding on every side. No full body, no hands, no secondary subject, no busy scenery. Backdrop: a simple deep emerald-green to near-black radial gradient, darkest at the edge, opaque and free of objects. Large readable silhouette, crisp facial features or facets, realistic materials, soft champagne-gold rim light. Primary subject: A weathered middle-aged cowboy wearing a wide-brimmed dark felt cowboy hat, short rugged stubble, sun-worn realistic skin, calm confident expression, front-facing close portrait. No words, letters, numbers, typography, signage, watermark, logo, brand mark, UI border, decorative frame, button, interface element, neon cyberpunk lighting, fluorescent colors, cartoon outlines, cards, chips, or people unless the named avatar subject explicitly requires one character. Unified visual style: luxury casino aesthetic, deep emerald green and champagne gold palette, dark moody cinematic lighting, rich but not neon, photorealistic rendering, no text, no watermark, no UI elements",
+      "generated": true
+    },
+    {
+      "file": "avatar_04.png",
+      "key": "avatar_04",
+      "group": "avatars",
+      "purpose": "Player-seat and shop avatar; circular alpha-masked portrait",
+      "size": [
+        512,
+        512
+      ],
+      "api_source_size": "1024x1024",
+      "model": "codex built-in imagegen",
+      "quality": "service-default",
+      "prompt": "Use case: photorealistic-natural. Asset type: a small circular player avatar for a premium mobile poker game. Square close-up bust portrait or centered emblem, strictly front-facing and centered. The face, head, or object must occupy roughly 78 percent of the image and remain instantly recognizable at 120 pixels. Keep at least 8 percent safe padding on every side. No full body, no hands, no secondary subject, no busy scenery. Backdrop: a simple deep emerald-green to near-black radial gradient, darkest at the edge, opaque and free of objects. Large readable silhouette, crisp facial features or facets, realistic materials, soft champagne-gold rim light. Primary subject: An anthropomorphic red fox head and upper chest, realistic russet fur, tailored dark emerald waistcoat, alert ears, sly intelligent expression, centered portrait. No words, letters, numbers, typography, signage, watermark, logo, brand mark, UI border, decorative frame, button, interface element, neon cyberpunk lighting, fluorescent colors, cartoon outlines, cards, chips, or people unless the named avatar subject explicitly requires one character. Unified visual style: luxury casino aesthetic, deep emerald green and champagne gold palette, dark moody cinematic lighting, rich but not neon, photorealistic rendering, no text, no watermark, no UI elements",
+      "generated": true
+    },
+    {
+      "file": "avatar_05.png",
+      "key": "avatar_05",
+      "group": "avatars",
+      "purpose": "Player-seat and shop avatar; circular alpha-masked portrait",
+      "size": [
+        512,
+        512
+      ],
+      "api_source_size": "1024x1024",
+      "model": "codex built-in imagegen",
+      "quality": "service-default",
+      "prompt": "Use case: photorealistic-natural. Asset type: a small circular player avatar for a premium mobile poker game. Square close-up bust portrait or centered emblem, strictly front-facing and centered. The face, head, or object must occupy roughly 78 percent of the image and remain instantly recognizable at 120 pixels. Keep at least 8 percent safe padding on every side. No full body, no hands, no secondary subject, no busy scenery. Backdrop: a simple deep emerald-green to near-black radial gradient, darkest at the edge, opaque and free of objects. Large readable silhouette, crisp facial features or facets, realistic materials, soft champagne-gold rim light. Primary subject: An anthropomorphic giant panda head and upper chest, realistic black-and-white fur, gentle good-natured expression, small champagne-gold bow tie, centered portrait. No words, letters, numbers, typography, signage, watermark, logo, brand mark, UI border, decorative frame, button, interface element, neon cyberpunk lighting, fluorescent colors, cartoon outlines, cards, chips, or people unless the named avatar subject explicitly requires one character. Unified visual style: luxury casino aesthetic, deep emerald green and champagne gold palette, dark moody cinematic lighting, rich but not neon, photorealistic rendering, no text, no watermark, no UI elements",
+      "generated": true
+    },
+    {
+      "file": "avatar_06.png",
+      "key": "avatar_06",
+      "group": "avatars",
+      "purpose": "Player-seat and shop avatar; circular alpha-masked portrait",
+      "size": [
+        512,
+        512
+      ],
+      "api_source_size": "1024x1024",
+      "model": "codex built-in imagegen",
+      "quality": "service-default",
+      "prompt": "Use case: photorealistic-natural. Asset type: a small circular player avatar for a premium mobile poker game. Square close-up bust portrait or centered emblem, strictly front-facing and centered. The face, head, or object must occupy roughly 78 percent of the image and remain instantly recognizable at 120 pixels. Keep at least 8 percent safe padding on every side. No full body, no hands, no secondary subject, no busy scenery. Backdrop: a simple deep emerald-green to near-black radial gradient, darkest at the edge, opaque and free of objects. Large readable silhouette, crisp facial features or facets, realistic materials, soft champagne-gold rim light. Primary subject: An anthropomorphic Bengal tiger head and upper chest, realistic striped fur, dignified commanding expression, luminous natural golden eyes, centered frontal portrait. No words, letters, numbers, typography, signage, watermark, logo, brand mark, UI border, decorative frame, button, interface element, neon cyberpunk lighting, fluorescent colors, cartoon outlines, cards, chips, or people unless the named avatar subject explicitly requires one character. Unified visual style: luxury casino aesthetic, deep emerald green and champagne gold palette, dark moody cinematic lighting, rich but not neon, photorealistic rendering, no text, no watermark, no UI elements",
+      "generated": true
+    },
+    {
+      "file": "avatar_07.png",
+      "key": "avatar_07",
+      "group": "avatars",
+      "purpose": "Player-seat and shop avatar; circular alpha-masked portrait",
+      "size": [
+        512,
+        512
+      ],
+      "api_source_size": "1024x1024",
+      "model": "codex built-in imagegen",
+      "quality": "service-default",
+      "prompt": "Use case: photorealistic-natural. Asset type: a small circular player avatar for a premium mobile poker game. Square close-up bust portrait or centered emblem, strictly front-facing and centered. The face, head, or object must occupy roughly 78 percent of the image and remain instantly recognizable at 120 pixels. Keep at least 8 percent safe padding on every side. No full body, no hands, no secondary subject, no busy scenery. Backdrop: a simple deep emerald-green to near-black radial gradient, darkest at the edge, opaque and free of objects. Large readable silhouette, crisp facial features or facets, realistic materials, soft champagne-gold rim light. Primary subject: An anthropomorphic adult male lion head and upper chest, thick detailed mane, regal calm expression and kingly presence, centered frontal portrait. No words, letters, numbers, typography, signage, watermark, logo, brand mark, UI border, decorative frame, button, interface element, neon cyberpunk lighting, fluorescent colors, cartoon outlines, cards, chips, or people unless the named avatar subject explicitly requires one character. Unified visual style: luxury casino aesthetic, deep emerald green and champagne gold palette, dark moody cinematic lighting, rich but not neon, photorealistic rendering, no text, no watermark, no UI elements",
+      "generated": true
+    },
+    {
+      "file": "avatar_08.png",
+      "key": "avatar_08",
+      "group": "avatars",
+      "purpose": "Player-seat and shop avatar; circular alpha-masked portrait",
+      "size": [
+        512,
+        512
+      ],
+      "api_source_size": "1024x1024",
+      "model": "codex built-in imagegen",
+      "quality": "service-default",
+      "prompt": "Use case: photorealistic-natural. Asset type: a small circular player avatar for a premium mobile poker game. Square close-up bust portrait or centered emblem, strictly front-facing and centered. The face, head, or object must occupy roughly 78 percent of the image and remain instantly recognizable at 120 pixels. Keep at least 8 percent safe padding on every side. No full body, no hands, no secondary subject, no busy scenery. Backdrop: a simple deep emerald-green to near-black radial gradient, darkest at the edge, opaque and free of objects. Large readable silhouette, crisp facial features or facets, realistic materials, soft champagne-gold rim light. Primary subject: A frontal Eastern golden dragon head and upper neck, symmetrical long horns and whiskers, finely layered scales with restrained metallic gold reflections, imposing centered portrait. No words, letters, numbers, typography, signage, watermark, logo, brand mark, UI border, decorative frame, button, interface element, neon cyberpunk lighting, fluorescent colors, cartoon outlines, cards, chips, or people unless the named avatar subject explicitly requires one character. Unified visual style: luxury casino aesthetic, deep emerald green and champagne gold palette, dark moody cinematic lighting, rich but not neon, photorealistic rendering, no text, no watermark, no UI elements",
+      "generated": true
+    },
+    {
+      "file": "avatar_09.png",
+      "key": "avatar_09",
+      "group": "avatars",
+      "purpose": "Player-seat and shop avatar; circular alpha-masked portrait",
+      "size": [
+        512,
+        512
+      ],
+      "api_source_size": "1024x1024",
+      "model": "codex built-in imagegen",
+      "quality": "service-default",
+      "prompt": "Use case: photorealistic-natural. Asset type: a small circular player avatar for a premium mobile poker game. Square close-up bust portrait or centered emblem, strictly front-facing and centered. The face, head, or object must occupy roughly 78 percent of the image and remain instantly recognizable at 120 pixels. Keep at least 8 percent safe padding on every side. No full body, no hands, no secondary subject, no busy scenery. Backdrop: a simple deep emerald-green to near-black radial gradient, darkest at the edge, opaque and free of objects. Large readable silhouette, crisp facial features or facets, realistic materials, soft champagne-gold rim light. Primary subject: A single three-dimensional royal gold crown emblem, balanced symmetrical silhouette, polished and subtly aged gold, inset emerald gemstones without inscriptions, centered object. No words, letters, numbers, typography, signage, watermark, logo, brand mark, UI border, decorative frame, button, interface element, neon cyberpunk lighting, fluorescent colors, cartoon outlines, cards, chips, or people unless the named avatar subject explicitly requires one character. Unified visual style: luxury casino aesthetic, deep emerald green and champagne gold palette, dark moody cinematic lighting, rich but not neon, photorealistic rendering, no text, no watermark, no UI elements",
+      "generated": true
+    },
+    {
+      "file": "avatar_10.png",
+      "key": "avatar_10",
+      "group": "avatars",
+      "purpose": "Player-seat and shop avatar; circular alpha-masked portrait",
+      "size": [
+        512,
+        512
+      ],
+      "api_source_size": "1024x1024",
+      "model": "codex built-in imagegen",
+      "quality": "service-default",
+      "prompt": "Use case: photorealistic-natural. Asset type: a small circular player avatar for a premium mobile poker game. Square close-up bust portrait or centered emblem, strictly front-facing and centered. The face, head, or object must occupy roughly 78 percent of the image and remain instantly recognizable at 120 pixels. Keep at least 8 percent safe padding on every side. No full body, no hands, no secondary subject, no busy scenery. Backdrop: a simple deep emerald-green to near-black radial gradient, darkest at the edge, opaque and free of objects. Large readable silhouette, crisp facial features or facets, realistic materials, soft champagne-gold rim light. Primary subject: An elegant adult gentleman wearing a tall black top hat, formal black tailcoat, ivory shirt, champagne-gold monocle, refined composed expression, front-facing half-bust portrait. No words, letters, numbers, typography, signage, watermark, logo, brand mark, UI border, decorative frame, button, interface element, neon cyberpunk lighting, fluorescent colors, cartoon outlines, cards, chips, or people unless the named avatar subject explicitly requires one character. Unified visual style: luxury casino aesthetic, deep emerald green and champagne gold palette, dark moody cinematic lighting, rich but not neon, photorealistic rendering, no text, no watermark, no UI elements",
+      "generated": true
+    },
+    {
+      "file": "avatar_11.png",
+      "key": "avatar_11",
+      "group": "avatars",
+      "purpose": "Player-seat and shop avatar; circular alpha-masked portrait",
+      "size": [
+        512,
+        512
+      ],
+      "api_source_size": "1024x1024",
+      "model": "codex built-in imagegen",
+      "quality": "service-default",
+      "prompt": "Use case: photorealistic-natural. Asset type: a small circular player avatar for a premium mobile poker game. Square close-up bust portrait or centered emblem, strictly front-facing and centered. The face, head, or object must occupy roughly 78 percent of the image and remain instantly recognizable at 120 pixels. Keep at least 8 percent safe padding on every side. No full body, no hands, no secondary subject, no busy scenery. Backdrop: a simple deep emerald-green to near-black radial gradient, darkest at the edge, opaque and free of objects. Large readable silhouette, crisp facial features or facets, realistic materials, soft champagne-gold rim light. Primary subject: A sophisticated poker joker character with a sly smile, realistic theatrical face, ornate but restrained jewel-tone jester cap with small bells, emerald burgundy and muted gold fabric, front-facing close portrait; not cartoonish and not frightening. No words, letters, numbers, typography, signage, watermark, logo, brand mark, UI border, decorative frame, button, interface element, neon cyberpunk lighting, fluorescent colors, cartoon outlines, cards, chips, or people unless the named avatar subject explicitly requires one character. Unified visual style: luxury casino aesthetic, deep emerald green and champagne gold palette, dark moody cinematic lighting, rich but not neon, photorealistic rendering, no text, no watermark, no UI elements",
+      "generated": true
+    },
+    {
+      "file": "avatar_12.png",
+      "key": "avatar_12",
+      "group": "avatars",
+      "purpose": "Player-seat and shop avatar; circular alpha-masked portrait",
+      "size": [
+        512,
+        512
+      ],
+      "api_source_size": "1024x1024",
+      "model": "codex built-in imagegen",
+      "quality": "service-default",
+      "prompt": "Use case: photorealistic-natural. Asset type: a small circular player avatar for a premium mobile poker game. Square close-up bust portrait or centered emblem, strictly front-facing and centered. The face, head, or object must occupy roughly 78 percent of the image and remain instantly recognizable at 120 pixels. Keep at least 8 percent safe padding on every side. No full body, no hands, no secondary subject, no busy scenery. Backdrop: a simple deep emerald-green to near-black radial gradient, darkest at the edge, opaque and free of objects. Large readable silhouette, crisp facial features or facets, realistic materials, soft champagne-gold rim light. Primary subject: A single three-dimensional precision-cut diamond emblem, large clean faceted silhouette, realistic cool white refraction with subtle emerald and champagne-gold highlights, centered object. No words, letters, numbers, typography, signage, watermark, logo, brand mark, UI border, decorative frame, button, interface element, neon cyberpunk lighting, fluorescent colors, cartoon outlines, cards, chips, or people unless the named avatar subject explicitly requires one character. Unified visual style: luxury casino aesthetic, deep emerald green and champagne gold palette, dark moody cinematic lighting, rich but not neon, photorealistic rendering, no text, no watermark, no UI elements",
+      "generated": true
+    },
+    {
+      "file": "lobby_background.png",
+      "key": "lobby_background",
+      "group": "backgrounds",
+      "purpose": "Soft-focus lobby backdrop behind dense runtime UI",
+      "size": [
+        1080,
+        2340
+      ],
+      "api_source_size": "1024x1536",
+      "model": "codex built-in imagegen",
+      "quality": "service-default",
+      "prompt": "Use case: photorealistic-natural. Asset type: full-screen background behind dense mobile game UI. Tall vertical composition. Keep all important visual elements concentrated in the middle half. Leave the top and bottom as broad, very dark, low-detail fields suitable for mirrored blurred extension. No focal detail in the outer top or bottom. Primary subject: Empty luxury private poker lounge at night, viewed from the center of the room. Floor-to-ceiling windows with a blurred distant city skyline, heavy dark green velvet curtains at both sides, warm brass table lamps glowing softly at the far left and right edges, dark polished floor with soft reflections in the lower third, deep shadows at the top and bottom, completely empty center with nothing in it, shallow depth of field, every environmental detail softly out of focus. No furniture or objects in the central UI area. No words, letters, numbers, typography, signage, watermark, logo, brand mark, UI border, decorative frame, button, interface element, neon cyberpunk lighting, fluorescent colors, cartoon outlines, cards, chips, or people unless the named avatar subject explicitly requires one character. Unified visual style: luxury casino aesthetic, deep emerald green and champagne gold palette, dark moody cinematic lighting, rich but not neon, photorealistic rendering, no text, no watermark, no UI elements",
+      "generated": true
+    },
+    {
+      "file": "table_background.png",
+      "key": "table_background",
+      "group": "backgrounds",
+      "purpose": "Clean vertical poker-table playfield backdrop",
+      "size": [
+        1080,
+        2340
+      ],
+      "api_source_size": "1024x1536",
+      "model": "codex built-in imagegen",
+      "quality": "service-default",
+      "prompt": "Use case: photorealistic-natural. Asset type: full-screen background behind dense mobile game UI. Tall vertical composition. Keep all important visual elements concentrated in the middle half. Leave the top and bottom as broad, very dark, low-detail fields suitable for mirrored blurred extension. No focal detail in the outer top or bottom. Primary subject: Top-down overhead view of one long vertical oval poker table, deep emerald green felt with subtle fabric texture, dark polished walnut wood rail, brushed champagne-gold trim inlay and small brass studs. The clean elongated oval fills the vertical frame and is surrounded by pure black. Soft overhead spotlight on the empty center of the felt, subtle vignette at the corners. Absolutely no cards, no chips and no players on or around the table. No words, letters, numbers, typography, signage, watermark, logo, brand mark, UI border, decorative frame, button, interface element, neon cyberpunk lighting, fluorescent colors, cartoon outlines, cards, chips, or people unless the named avatar subject explicitly requires one character. Unified visual style: luxury casino aesthetic, deep emerald green and champagne gold palette, dark moody cinematic lighting, rich but not neon, photorealistic rendering, no text, no watermark, no UI elements",
+      "generated": true
+    },
+    {
+      "file": "table_thumb_rookie.png",
+      "key": "table_thumb_rookie",
+      "group": "table_thumbs",
+      "purpose": "Lobby table-card thumbnail for the rookie tier",
+      "size": [
+        400,
+        240
+      ],
+      "api_source_size": "1536x1024",
+      "model": "codex built-in imagegen",
+      "quality": "service-default",
+      "prompt": "Use case: photorealistic-natural. Asset type: landscape poker table thumbnail for a mobile lobby card. Three-quarter overhead view with slight perspective, showing the near half of one table. Center the table and allow a few pixels of safe crop on all sides. No built-in frame or border. Empty scene: no players, no people, no hands, no cards, no poker chips. Primary subject: A modest small green felt poker table with a plain worn wooden rail beneath one simple hanging lamp, subdued dark lighting, humble private back-room atmosphere, minimal decoration. No words, letters, numbers, typography, signage, watermark, logo, brand mark, UI border, decorative frame, button, interface element, neon cyberpunk lighting, fluorescent colors, cartoon outlines, cards, chips, or people unless the named avatar subject explicitly requires one character. Unified visual style: luxury casino aesthetic, deep emerald green and champagne gold palette, dark moody cinematic lighting, rich but not neon, photorealistic rendering, no text, no watermark, no UI elements",
+      "generated": true
+    },
+    {
+      "file": "table_thumb_beginner.png",
+      "key": "table_thumb_beginner",
+      "group": "table_thumbs",
+      "purpose": "Lobby table-card thumbnail for the beginner tier",
+      "size": [
+        400,
+        240
+      ],
+      "api_source_size": "1536x1024",
+      "model": "codex built-in imagegen",
+      "quality": "service-default",
+      "prompt": "Use case: photorealistic-natural. Asset type: landscape poker table thumbnail for a mobile lobby card. Three-quarter overhead view with slight perspective, showing the near half of one table. Center the table and allow a few pixels of safe crop on all sides. No built-in frame or border. Empty scene: no players, no people, no hands, no cards, no poker chips. Primary subject: A tidy green felt poker table with a well-finished wood rail and one very thin champagne-gold inlay, cleaner materials and slightly brighter warm overhead lighting than a modest starter table. No words, letters, numbers, typography, signage, watermark, logo, brand mark, UI border, decorative frame, button, interface element, neon cyberpunk lighting, fluorescent colors, cartoon outlines, cards, chips, or people unless the named avatar subject explicitly requires one character. Unified visual style: luxury casino aesthetic, deep emerald green and champagne gold palette, dark moody cinematic lighting, rich but not neon, photorealistic rendering, no text, no watermark, no UI elements",
+      "generated": true
+    },
+    {
+      "file": "table_thumb_intermediate.png",
+      "key": "table_thumb_intermediate",
+      "group": "table_thumbs",
+      "purpose": "Lobby table-card thumbnail for the intermediate tier",
+      "size": [
+        400,
+        240
+      ],
+      "api_source_size": "1536x1024",
+      "model": "codex built-in imagegen",
+      "quality": "service-default",
+      "prompt": "Use case: photorealistic-natural. Asset type: landscape poker table thumbnail for a mobile lobby card. Three-quarter overhead view with slight perspective, showing the near half of one table. Center the table and allow a few pixels of safe crop on all sides. No built-in frame or border. Empty scene: no players, no people, no hands, no cards, no poker chips. Primary subject: A deep emerald felt poker table with polished dark wood and substantial brushed brass rail details, softly visible silhouettes of premium leather chairs in the background, refined warm light. No words, letters, numbers, typography, signage, watermark, logo, brand mark, UI border, decorative frame, button, interface element, neon cyberpunk lighting, fluorescent colors, cartoon outlines, cards, chips, or people unless the named avatar subject explicitly requires one character. Unified visual style: luxury casino aesthetic, deep emerald green and champagne gold palette, dark moody cinematic lighting, rich but not neon, photorealistic rendering, no text, no watermark, no UI elements",
+      "generated": true
+    },
+    {
+      "file": "table_thumb_advanced.png",
+      "key": "table_thumb_advanced",
+      "group": "table_thumbs",
+      "purpose": "Lobby table-card thumbnail for the advanced tier",
+      "size": [
+        400,
+        240
+      ],
+      "api_source_size": "1536x1024",
+      "model": "codex built-in imagegen",
+      "quality": "service-default",
+      "prompt": "Use case: photorealistic-natural. Asset type: landscape poker table thumbnail for a mobile lobby card. Three-quarter overhead view with slight perspective, showing the near half of one table. Center the table and allow a few pixels of safe crop on all sides. No built-in frame or border. Empty scene: no players, no people, no hands, no cards, no poker chips. Primary subject: A dark emerald felt poker table with abundant tasteful gilded carved ornament across the rail, rich craftsmanship, warm crystal chandelier bokeh glowing in the softly blurred background. No words, letters, numbers, typography, signage, watermark, logo, brand mark, UI border, decorative frame, button, interface element, neon cyberpunk lighting, fluorescent colors, cartoon outlines, cards, chips, or people unless the named avatar subject explicitly requires one character. Unified visual style: luxury casino aesthetic, deep emerald green and champagne gold palette, dark moody cinematic lighting, rich but not neon, photorealistic rendering, no text, no watermark, no UI elements",
+      "generated": true
+    },
+    {
+      "file": "table_thumb_master.png",
+      "key": "table_thumb_master",
+      "group": "table_thumbs",
+      "purpose": "Lobby table-card thumbnail for the master tier",
+      "size": [
+        400,
+        240
+      ],
+      "api_source_size": "1536x1024",
+      "model": "codex built-in imagegen",
+      "quality": "service-default",
+      "prompt": "Use case: photorealistic-natural. Asset type: landscape poker table thumbnail for a mobile lobby card. Three-quarter overhead view with slight perspective, showing the near half of one table. Center the table and allow a few pixels of safe crop on all sides. No built-in frame or border. Empty scene: no players, no people, no hands, no cards, no poker chips. Primary subject: An exceptionally luxurious black-and-gold felt poker table with veined dark marble and elaborate gilded rail, crystal chandeliers and heavy gold-toned velvet drapes softly blurred behind it, the unmistakable highest tier while remaining tasteful and dark. No words, letters, numbers, typography, signage, watermark, logo, brand mark, UI border, decorative frame, button, interface element, neon cyberpunk lighting, fluorescent colors, cartoon outlines, cards, chips, or people unless the named avatar subject explicitly requires one character. Unified visual style: luxury casino aesthetic, deep emerald green and champagne gold palette, dark moody cinematic lighting, rich but not neon, photorealistic rendering, no text, no watermark, no UI elements",
+      "generated": true
+    }
+  ],
+  "previews": [
+    {
+      "file": "contact_avatars.png",
+      "purpose": "One-row contact sheet at the in-game readability check size",
+      "size": [
+        1440,
+        120
+      ],
+      "derived": true,
+      "generated": true
+    },
+    {
+      "file": "preview_lobby_background.png",
+      "purpose": "Quarter-scale full-frame lobby extension preview",
+      "size": [
+        270,
+        585
+      ],
+      "derived": true,
+      "generated": true
+    },
+    {
+      "file": "preview_table_background.png",
+      "purpose": "Quarter-scale full-frame table extension preview",
+      "size": [
+        270,
+        585
+      ],
+      "derived": true,
+      "generated": true
+    },
+    {
+      "file": "contact_table_thumbs.png",
+      "purpose": "One-row progression contact sheet from rookie to master",
+      "size": [
+        1000,
+        120
+      ],
+      "derived": true,
+      "generated": true
+    }
+  ]
+}

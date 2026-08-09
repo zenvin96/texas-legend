@@ -57,7 +57,8 @@ func _build_card(net: int, hands: int, duration: int, best_category: int) -> Con
 	var title := Label.new()
 	title.text = tr("session_title")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", UIScale.s(44))
+	PokerType.apply(title, PokerType.title())
+	title.add_theme_font_size_override("font_size", UIScale.s(UIScale.TITLE))
 	title.add_theme_color_override("font_color", TEXT_COLOR)
 	content.add_child(title)
 
@@ -76,7 +77,7 @@ func _build_card(net: int, hands: int, duration: int, best_category: int) -> Con
 	var button := Button.new()
 	button.text = tr("session_back_lobby")
 	button.custom_minimum_size = Vector2(0, MIN_TOUCH + 12)
-	button.add_theme_font_size_override("font_size", UIScale.s(32))
+	button.add_theme_font_size_override("font_size", UIScale.s(UIScale.HEAD))
 	button.pressed.connect(_on_back_pressed)
 	content.add_child(button)
 
@@ -90,14 +91,15 @@ func _build_net_block(net: int) -> Control:
 	var label := Label.new()
 	label.text = tr("session_net")
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", UIScale.s(26))
+	label.add_theme_font_size_override("font_size", UIScale.s(UIScale.LABEL))
 	label.add_theme_color_override("font_color", MUTED_COLOR)
 	box.add_child(label)
 
 	var value := Label.new()
 	value.text = _signed_chips_exact(net)
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	value.add_theme_font_size_override("font_size", UIScale.s(68))
+	PokerType.apply(value, PokerType.numeric())
+	value.add_theme_font_size_override("font_size", UIScale.s(UIScale.HERO))
 	value.add_theme_color_override(
 		"font_color", POSITIVE_COLOR if net >= 0 else NEGATIVE_COLOR)
 	box.add_child(value)
@@ -107,19 +109,20 @@ func _build_net_block(net: int) -> Control:
 
 func _build_stat_row(label_key: String, value_text: String) -> Control:
 	var row := HBoxContainer.new()
-	row.custom_minimum_size = Vector2(0, 48)
+	row.custom_minimum_size = Vector2(0, 76)
 
 	var label := Label.new()
 	label.text = tr(label_key)
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label.add_theme_font_size_override("font_size", UIScale.s(28))
+	label.add_theme_font_size_override("font_size", UIScale.s(UIScale.BODY))
 	label.add_theme_color_override("font_color", MUTED_COLOR)
 	row.add_child(label)
 
 	var value := Label.new()
 	value.text = value_text
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	value.add_theme_font_size_override("font_size", UIScale.s(28))
+	PokerType.apply(value, PokerType.numeric())
+	value.add_theme_font_size_override("font_size", UIScale.s(UIScale.BODY))
 	value.add_theme_color_override("font_color", TEXT_COLOR)
 	row.add_child(value)
 

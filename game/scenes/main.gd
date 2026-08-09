@@ -29,7 +29,8 @@ func _build_title() -> void:
 	title.set_anchors_preset(Control.PRESET_FULL_RECT)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", UIScale.s(88))
+	PokerType.apply(title, PokerType.display())
+	title.add_theme_font_size_override("font_size", UIScale.s(UIScale.DISPLAY))
 	title.add_theme_color_override("font_color", Color(1.0, 0.9, 0.5))
 	add_child(title)
 
@@ -43,12 +44,12 @@ func _build_disclaimer() -> void:
 	label.anchor_bottom = 1.0
 	label.offset_left = 40.0
 	label.offset_right = -40.0
-	label.offset_top = -180.0
+	label.offset_top = -240.0
 	label.offset_bottom = -60.0
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD
-	label.add_theme_font_size_override("font_size", UIScale.s(26))
+	label.add_theme_font_size_override("font_size", UIScale.s(UIScale.LABEL))
 	label.add_theme_color_override("font_color", Color(0.85, 0.85, 0.85, 0.9))
 	add_child(label)
 

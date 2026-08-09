@@ -3,7 +3,7 @@ extends Control
 ## 每行：名称 + 奖励（金币+XP）+ 解锁状态（已解锁高亮 ✓ / 未解锁灰）；
 ## counter 型触发额外显示 current/threshold 进度（tr("ach_progress")）。
 
-const ROW_HEIGHT := 148.0
+const ROW_HEIGHT := 172.0
 const ROW_SPACING := 18.0
 const CONTENT_WIDTH := 1040.0
 
@@ -41,42 +41,39 @@ func _build_background() -> void:
 
 
 func _build_top_bar() -> void:
-	var safe_top := 0.0
-	var safe := DisplayServer.get_display_safe_area()
-	var win_size := DisplayServer.window_get_size()
-	if win_size.y > 0:
-		safe_top = float(safe.position.y) * (2340.0 / float(win_size.y))
+	var safe_top := PokerStyle.safe_top()
 
 	var back := Button.new()
 	back.text = "‹ %s" % tr("common_back")
 	back.position = Vector2(20, 36 + safe_top)
-	back.custom_minimum_size = Vector2(180, 96)
-	back.add_theme_font_size_override("font_size", UIScale.s(30))
+	back.custom_minimum_size = Vector2(250, 96)
+	back.add_theme_font_size_override("font_size", UIScale.s(UIScale.BODY))
 	back.pressed.connect(_on_back_pressed)
 	add_child(back)
 
 	_title_label = Label.new()
 	_title_label.text = tr("ach_title")
-	_title_label.position = Vector2(0, 44 + safe_top)
-	_title_label.size = Vector2(1080, 60)
+	_title_label.position = Vector2(0, 40 + safe_top)
+	_title_label.size = Vector2(1080, 100)
 	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title_label.add_theme_font_size_override("font_size", UIScale.s(40))
+	PokerType.apply(_title_label, PokerType.title())
+	_title_label.add_theme_font_size_override("font_size", UIScale.s(UIScale.TITLE))
 	_title_label.add_theme_color_override("font_color", Color(1, 1, 1))
 	add_child(_title_label)
 
 	_progress_label = Label.new()
-	_progress_label.position = Vector2(0, 150 + safe_top)
-	_progress_label.size = Vector2(1080, 40)
+	_progress_label.position = Vector2(0, 166 + safe_top)
+	_progress_label.size = Vector2(1080, 66)
 	_progress_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_progress_label.add_theme_font_size_override("font_size", UIScale.s(28))
+	_progress_label.add_theme_font_size_override("font_size", UIScale.s(UIScale.BODY))
 	_progress_label.add_theme_color_override("font_color", Color(0.85, 0.85, 0.9))
 	add_child(_progress_label)
 
 
 func _build_list() -> void:
 	var scroll := ScrollContainer.new()
-	scroll.position = Vector2(20, 210)
-	scroll.size = Vector2(CONTENT_WIDTH, 2340 - 210 - 40)
+	scroll.position = Vector2(20, 256)
+	scroll.size = Vector2(CONTENT_WIDTH, 2340 - 256 - 40)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(scroll)
 
@@ -124,10 +121,10 @@ func _build_row(def: Dictionary) -> PanelContainer:
 
 	var status := Label.new()
 	status.text = "✓" if unlocked else "🔒"
-	status.custom_minimum_size = Vector2(64, 0)
+	status.custom_minimum_size = Vector2(76, 0)
 	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	status.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	status.add_theme_font_size_override("font_size", UIScale.s(40))
+	status.add_theme_font_size_override("font_size", UIScale.s(UIScale.HEAD))
 	status.add_theme_color_override(
 		"font_color", COLOR_UNLOCKED_BORDER if unlocked else COLOR_LOCKED_BORDER)
 	row.add_child(status)
@@ -139,7 +136,8 @@ func _build_row(def: Dictionary) -> PanelContainer:
 
 	var name_label := Label.new()
 	name_label.text = tr(String(def["name_key"]))
-	name_label.add_theme_font_size_override("font_size", UIScale.s(30))
+	PokerType.apply(name_label, PokerType.strong())
+	name_label.add_theme_font_size_override("font_size", UIScale.s(UIScale.BODY))
 	name_label.add_theme_color_override(
 		"font_color", COLOR_UNLOCKED_NAME if unlocked else COLOR_LOCKED_NAME)
 	info.add_child(name_label)
@@ -147,7 +145,7 @@ func _build_row(def: Dictionary) -> PanelContainer:
 	var reward_label := Label.new()
 	reward_label.text = "💰 %s   ⭐ +%d" % [
 		GameData.format_chips(int(def.get("reward_coins", 0))), int(def.get("reward_xp", 0))]
-	reward_label.add_theme_font_size_override("font_size", UIScale.s(24))
+	reward_label.add_theme_font_size_override("font_size", UIScale.s(UIScale.LABEL))
 	reward_label.add_theme_color_override(
 		"font_color", COLOR_UNLOCKED_REWARD if unlocked else COLOR_LOCKED_REWARD)
 	info.add_child(reward_label)
@@ -157,7 +155,7 @@ func _build_row(def: Dictionary) -> PanelContainer:
 		var current := mini(int(PlayerData.stats.get(String(def["counter"]), 0)), threshold)
 		var progress_label := Label.new()
 		progress_label.text = tr("ach_progress").format({"current": current, "total": threshold})
-		progress_label.add_theme_font_size_override("font_size", UIScale.s(22))
+		progress_label.add_theme_font_size_override("font_size", UIScale.s(UIScale.CAPTION))
 		progress_label.add_theme_color_override("font_color", COLOR_PROGRESS)
 		info.add_child(progress_label)
 

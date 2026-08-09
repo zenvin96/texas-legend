@@ -114,8 +114,10 @@ func _seat_ai(seat: int, archetype: String, used_names: Array) -> void:
 	if display_name == "":
 		display_name = "%s·%d" % [names[0], seat]
 	used_names.append(display_name)
-	var avatars := ["🤖", "🧔", "👩", "🧑‍🦰", "👨‍🦳", "🧑‍🎤", "🐼", "🦊", "🐯"]
-	_seat_avatars[seat] = avatars[_ui_rng.randi() % avatars.size()]
+	# 用商店里的写实头像给 AI 随机分配（SeatUI 会解析成贴图）
+	var avatars := GameData.shop_items().filter(
+		func(item: Dictionary) -> bool: return String(item["type"]) == "avatar")
+	_seat_avatars[seat] = String(avatars[_ui_rng.randi() % avatars.size()]["id"])
 	var buy_in := clampi(100 * engine.state.bb_amount, int(table_def["buy_in_min"]), int(table_def["buy_in_max"]))
 	engine.sit_player(seat, display_name, buy_in, true, archetype)
 
@@ -133,15 +135,18 @@ func _after_engine_ready() -> void:
 		var seat_ui: SeatUI = view.seats[i]
 		if s.occupied:
 			seat_ui.visible = true
-			seat_ui.setup(i, s.player_name, _seat_avatars.get(i, "🙂") if s.is_ai else _hero_avatar())
+			seat_ui.setup(i, s.player_name, _seat_avatars.get(i, "avatar_01") if s.is_ai else _hero_avatar())
 			seat_ui.set_stack(s.stack)
 		else:
 			seat_ui.visible = false
 
 
+## 返回已装备头像的 id（SeatUI 解析成写实立绘；无贴图时回落该商品的 emoji）
 func _hero_avatar() -> String:
-	var item := GameData.shop_item(String(PlayerData.equipped.get("avatar", "avatar_01")))
-	return String(item.get("icon", "🙂"))
+	var id := String(PlayerData.equipped.get("avatar", "avatar_01"))
+	if PokerSkin.avatar(id) != null:
+		return id
+	return String(GameData.shop_item(id).get("icon", "🙂"))
 
 
 func _setup_resume(snapshot_wrapper: Dictionary) -> void:
@@ -164,7 +169,7 @@ func _setup_resume(snapshot_wrapper: Dictionary) -> void:
 		if s.occupied and s.is_ai:
 			var base: Dictionary = GameData.ai_profiles()["archetypes"][s.ai_profile_id]
 			_seat_profiles[i] = AIPolicy.instantiate_profile(base, engine.rng_ai)
-			_seat_avatars[i] = "🤖"
+			_seat_avatars[i] = "avatar_01"
 			used_names.append(s.player_name)
 	_after_engine_ready()
 	_fast_forward_visuals()
@@ -650,16 +655,17 @@ func _start_next_hand() -> void:
 func _show_bust_popup() -> void:
 	# R-3.8.4：两手之间弹窗——补码或离桌；余额不足触发破产补助流程（6.1.3）
 	var min_buy := int(table_def["buy_in_min"])
-	var popup := PanelContainer.new()
-	popup.position = Vector2(90, 900)
-	popup.size = Vector2(900, 420)
-	view.add_child(popup)
+	# 必须二选一，遮罩只挡点击不关闭
+	var parts := PokerStyle.modal(view, Vector2(940, 540))
+	var popup: Control = parts[0]
+	var panel: PanelContainer = parts[1]
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 18)
-	popup.add_child(vbox)
-	var label := Label.new()
+	panel.add_child(vbox)
+	var label := PokerStyle.body_label("", UIScale.HEAD, PokerStyle.IVORY)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", UIScale.s(32))
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vbox.add_child(label)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -668,10 +674,11 @@ func _show_bust_popup() -> void:
 
 	if PlayerData.balance >= min_buy:
 		label.text = tr("table_bust_rebuy_prompt")
-		var rebuy := Button.new()
-		rebuy.text = "%s %s" % [tr("table_rebuy"), GameData.format_chips(mini(_max_topup_target(), PlayerData.balance))]
-		rebuy.custom_minimum_size = Vector2(360, 96)
-		rebuy.add_theme_font_size_override("font_size", UIScale.s(30))
+		var rebuy := GoldButton.make("%s %s" % [
+			tr("table_rebuy"),
+			GameData.format_chips(mini(_max_topup_target(), PlayerData.balance)),
+		], "gold", UIScale.HEAD)
+		rebuy.custom_minimum_size = Vector2(400, 96)
 		rebuy.pressed.connect(func() -> void:
 			var amount := mini(_max_topup_target(), PlayerData.balance)
 			if PlayerData.debit(amount):
@@ -685,10 +692,10 @@ func _show_bust_popup() -> void:
 		if aid["can_claim"]:
 			# 幽默解围文案（R-6.1.3）
 			label.text = tr("bankruptcy_offer")
-			var claim := Button.new()
-			claim.text = "%s +%s" % [tr("bankruptcy_claim"), GameData.format_chips(int(aid["amount"]))]
-			claim.custom_minimum_size = Vector2(420, 96)
-			claim.add_theme_font_size_override("font_size", UIScale.s(30))
+			var claim := GoldButton.make("%s +%s" % [
+				tr("bankruptcy_claim"), GameData.format_chips(int(aid["amount"])),
+			], "gold", UIScale.HEAD)
+			claim.custom_minimum_size = Vector2(460, 96)
 			claim.pressed.connect(func() -> void:
 				PlayerData.claim_bankruptcy_aid()
 				popup.queue_free()
@@ -696,10 +703,8 @@ func _show_bust_popup() -> void:
 			row.add_child(claim)
 		else:
 			label.text = tr("table_bust_no_funds")
-	var leave := Button.new()
-	leave.text = tr("table_leave")
-	leave.custom_minimum_size = Vector2(300, 96)
-	leave.add_theme_font_size_override("font_size", UIScale.s(30))
+	var leave := GoldButton.make(tr("table_leave"), "danger", UIScale.HEAD)
+	leave.custom_minimum_size = Vector2(320, 96)
 	leave.pressed.connect(func() -> void:
 		popup.queue_free()
 		_leave_table())
@@ -817,20 +822,20 @@ func _flush_progress_toasts() -> void:
 func _on_menu_pressed() -> void:
 	if mode == MODE_REPLAY:
 		return
-	var popup := PanelContainer.new()
-	popup.position = Vector2(280, 900)
-	popup.size = Vector2(520, 340)
-	view.add_child(popup)
+	var parts := PokerStyle.modal(view, Vector2(820, 530), true)
+	var popup: Control = parts[0]
+	var panel: PanelContainer = parts[1]
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 14)
-	popup.add_child(vbox)
+	panel.add_child(vbox)
+	vbox.add_child(PokerStyle.title_label(tr("menu_topup"), UIScale.TITLE))
+	vbox.add_child(PokerStyle.ornament(680))
 	# 手动补码：随时可申请、两手之间生效、上限补至 200BB（= buy_in_max）
 	var hero := engine.state.seats[hero_seat]
 	var cap := int(table_def["buy_in_max"])
 	var need := mini(cap - hero.stack - _pending_topup, PlayerData.balance)
-	var topup := Button.new()
-	topup.custom_minimum_size = Vector2(480, 96)
-	topup.add_theme_font_size_override("font_size", UIScale.s(28))
+	var topup := GoldButton.make("", "gold", UIScale.HEAD)
+	topup.custom_minimum_size = Vector2(0, 96)
 	if need > 0:
 		topup.text = tr("table_topup_to").format({"amount": GameData.format_chips(hero.stack + _pending_topup + need)})
 		topup.pressed.connect(func() -> void:
@@ -841,18 +846,14 @@ func _on_menu_pressed() -> void:
 		topup.text = tr("table_rebuy")
 		topup.disabled = true
 	vbox.add_child(topup)
-	var leave := Button.new()
-	leave.text = tr("table_leave")
-	leave.custom_minimum_size = Vector2(480, 96)
-	leave.add_theme_font_size_override("font_size", UIScale.s(28))
+	var leave := GoldButton.make(tr("table_leave"), "danger", UIScale.HEAD)
+	leave.custom_minimum_size = Vector2(0, 96)
 	leave.pressed.connect(func() -> void:
 		popup.queue_free()
 		_on_back_pressed())
 	vbox.add_child(leave)
-	var close := Button.new()
-	close.text = tr("common_close")
-	close.custom_minimum_size = Vector2(480, 96)
-	close.add_theme_font_size_override("font_size", UIScale.s(28))
+	var close := GoldButton.make(tr("common_close"), "ghost", UIScale.BODY)
+	close.custom_minimum_size = Vector2(0, 96)
 	close.pressed.connect(popup.queue_free)
 	vbox.add_child(close)
 
@@ -861,28 +862,32 @@ func _on_menu_pressed() -> void:
 
 
 func _on_emote_pressed() -> void:
-	var popup := PanelContainer.new()
-	popup.position = Vector2(600, 120)
-	view.add_child(popup)
+	var parts := PokerStyle.modal(view, Vector2(800, 560), true)
+	var popup: Control = parts[0]
+	var panel: PanelContainer = parts[1]
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 16)
+	panel.add_child(vbox)
+	vbox.add_child(PokerStyle.title_label(tr("shop_emotes"), UIScale.TITLE))
 	var grid := GridContainer.new()
 	grid.columns = 3
-	popup.add_child(grid)
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 14)
+	vbox.add_child(grid)
 	for item: Dictionary in GameData.shop_items():
 		if item["type"] != "emote":
 			continue
-		var b := Button.new()
-		b.text = "%s\n%s" % [item["icon"], GameData.format_chips(int(item["price"]))]
-		b.custom_minimum_size = Vector2(130, 110)
-		b.add_theme_font_size_override("font_size", UIScale.s(26))
+		var b := GoldButton.make("%s\n%s" % [
+			item["icon"], GameData.format_chips(int(item["price"]))], "ghost", UIScale.LABEL)
+		b.custom_minimum_size = Vector2(222, 150)
 		b.pressed.connect(func() -> void:
 			popup.queue_free()
 			_throw_emote(String(item["id"]), String(item["icon"])))
 		grid.add_child(b)
-	var close := Button.new()
-	close.text = "×"
-	close.custom_minimum_size = Vector2(130, 110)
+	var close := GoldButton.make(tr("common_close"), "ghost", UIScale.BODY)
+	close.custom_minimum_size = Vector2(0, 92)
 	close.pressed.connect(popup.queue_free)
-	grid.add_child(close)
+	vbox.add_child(close)
 
 
 func _throw_emote(item_id: String, icon: String) -> void:
@@ -912,30 +917,28 @@ func _throw_emote(item_id: String, icon: String) -> void:
 func _maybe_show_ftue() -> void:
 	if bool(SettingsManager.get_value("ftue_seen")):
 		return
-	var overlay := ColorRect.new()
-	overlay.color = Color(0, 0, 0, 0.6)
-	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
-	view.add_child(overlay)
-	var label := Label.new()
-	label.position = Vector2(80, 1000)
-	label.size = Vector2(920, 200)
+	var parts := PokerStyle.modal(view, Vector2(940, 460))
+	var overlay: Control = parts[0]
+	var panel: PanelContainer = parts[1]
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 20)
+	panel.add_child(vbox)
+	var label := PokerStyle.body_label("", UIScale.HEAD, PokerStyle.IVORY)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_font_size_override("font_size", UIScale.s(34))
-	overlay.add_child(label)
-	var next := Button.new()
-	next.text = tr("ftue_next")
-	next.position = Vector2(390, 1250)
-	next.custom_minimum_size = Vector2(300, 96)
-	next.add_theme_font_size_override("font_size", UIScale.s(30))
-	overlay.add_child(next)
+	label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vbox.add_child(label)
+	var btn_row := HBoxContainer.new()
+	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	btn_row.add_theme_constant_override("separation", 20)
+	vbox.add_child(btn_row)
 	# 整体可跳过（7.6）
-	var skip := Button.new()
-	skip.text = tr("ftue_skip")
-	skip.position = Vector2(720, 1250)
-	skip.custom_minimum_size = Vector2(260, 96)
-	skip.add_theme_font_size_override("font_size", UIScale.s(30))
-	overlay.add_child(skip)
+	var skip := GoldButton.make(tr("ftue_skip"), "ghost", UIScale.HEAD)
+	skip.custom_minimum_size = Vector2(300, 96)
+	btn_row.add_child(skip)
+	var next := GoldButton.make(tr("ftue_next"), "gold", UIScale.HEAD)
+	next.custom_minimum_size = Vector2(320, 96)
+	btn_row.add_child(next)
 	skip.pressed.connect(func() -> void:
 		overlay.queue_free()
 		SettingsManager.set_value("ftue_seen", true))
@@ -965,7 +968,7 @@ func _setup_replay(record: Dictionary) -> void:
 		var seat := int(info["seat"])
 		engine.sit_player(seat, String(info["name"]), int(info["stack"]),
 			bool(info["is_ai"]), String(info.get("profile", "")))
-		_seat_avatars[seat] = "🤖"
+		_seat_avatars[seat] = "avatar_01"
 	# 使 start_hand 的按钮轮转恰好落在记录的按钮位
 	var in_seats: Array = []
 	for info: Dictionary in record["seats"]:
@@ -987,6 +990,7 @@ func _setup_replay(record: Dictionary) -> void:
 
 func _build_replay_panel() -> void:
 	_replay_panel = PanelContainer.new()
+	_replay_panel.add_theme_stylebox_override("panel", PokerStyle.glass(PokerStyle.RADIUS_PANEL))
 	_replay_panel.position = Vector2(90, 1980)
 	_replay_panel.size = Vector2(900, 130)
 	view.add_child(_replay_panel)
@@ -994,25 +998,19 @@ func _build_replay_panel() -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 16)
 	_replay_panel.add_child(row)
-	var play_btn := Button.new()
-	play_btn.text = "▶"
+	var play_btn := GoldButton.make("▶", "gold", UIScale.HEAD)
 	play_btn.custom_minimum_size = Vector2(150, 100)
-	play_btn.add_theme_font_size_override("font_size", UIScale.s(36))
 	play_btn.pressed.connect(func() -> void:
 		_replay_paused = not _replay_paused
 		play_btn.text = "⏸" if not _replay_paused else "▶")
 	row.add_child(play_btn)
-	var step_btn := Button.new()
-	step_btn.text = "⏭"
+	var step_btn := GoldButton.make("⏭", "ghost", UIScale.HEAD)
 	step_btn.custom_minimum_size = Vector2(150, 100)
-	step_btn.add_theme_font_size_override("font_size", UIScale.s(36))
 	step_btn.pressed.connect(func() -> void: _replay_step())
 	row.add_child(step_btn)
 	for speed in [1.0, 2.0, 4.0]:
-		var b := Button.new()
-		b.text = "%d×" % int(speed)
+		var b := GoldButton.make("%d×" % int(speed), "ghost", UIScale.BODY)
 		b.custom_minimum_size = Vector2(130, 100)
-		b.add_theme_font_size_override("font_size", UIScale.s(30))
 		b.pressed.connect(func() -> void: _replay_speed = speed)
 		row.add_child(b)
 

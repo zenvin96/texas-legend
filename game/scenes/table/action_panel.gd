@@ -22,9 +22,9 @@ var _confirm_label: Label
 var _confirm_action: Dictionary = {}
 ## 预选（R-7.3.4）："" / check_fold / call_any / check
 var preselect: String = ""
-var _pre_check_fold: CheckBox
-var _pre_call_any: CheckBox
-var _pre_check: CheckBox
+var _pre_check_fold: Button
+var _pre_call_any: Button
+var _pre_check: Button
 
 
 func _ready() -> void:
@@ -35,13 +35,13 @@ func _ready() -> void:
 	buttons.add_theme_constant_override("separation", 14)
 	add_child(buttons)
 
-	_fold_btn = _make_button(tr("table_action_fold"))
+	_fold_btn = _make_button(tr("table_action_fold"), "danger")
 	_fold_btn.pressed.connect(_on_fold)
 	buttons.add_child(_fold_btn)
-	_check_call_btn = _make_button(tr("table_action_check"))
+	_check_call_btn = _make_button(tr("table_action_check"), "green")
 	_check_call_btn.pressed.connect(_on_check_call)
 	buttons.add_child(_check_call_btn)
-	_raise_btn = _make_button(tr("table_action_raise"))
+	_raise_btn = _make_button(tr("table_action_raise"), "gold")
 	_raise_btn.pressed.connect(_on_open_raise_panel)
 	buttons.add_child(_raise_btn)
 
@@ -56,19 +56,17 @@ func _ready() -> void:
 	hide_actions()
 
 
-func _make_button(text: String) -> Button:
-	var b := Button.new()
-	b.text = text
+func _make_button(text: String, variant: String) -> Button:
+	var b := GoldButton.make(text, variant, UIScale.HEAD)
 	b.custom_minimum_size = Vector2(320, 104)  # ≥44pt 触控目标（R-7.2.3）
-	b.add_theme_font_size_override("font_size", UIScale.s(34))
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return b
 
 
 func _build_raise_panel() -> void:
 	_raise_panel = PanelContainer.new()
-	_raise_panel.position = Vector2(560, -560)
-	_raise_panel.size = Vector2(470, 840)
+	_raise_panel.position = Vector2(545, -690)
+	_raise_panel.size = Vector2(490, 990)
 	add_child(_raise_panel)
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 10)
@@ -76,11 +74,14 @@ func _build_raise_panel() -> void:
 
 	_amount_label = Label.new()
 	_amount_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_amount_label.add_theme_font_size_override("font_size", UIScale.s(40))
+	PokerType.apply(_amount_label, PokerType.numeric())
+	_amount_label.add_theme_font_size_override("font_size", UIScale.s(UIScale.HERO))
+	_amount_label.add_theme_color_override("font_color", PokerStyle.GOLD_BRIGHT)
 	vbox.add_child(_amount_label)
 	_detail_label = Label.new()
 	_detail_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_detail_label.add_theme_font_size_override("font_size", UIScale.s(22))
+	_detail_label.add_theme_font_size_override("font_size", UIScale.s(UIScale.LABEL))
+	_detail_label.add_theme_color_override("font_color", PokerStyle.IVORY_DIM)
 	vbox.add_child(_detail_label)
 
 	# 快捷档（R-7.3.2）：最小 / 1/2 池 / 3/4 池 / 满池 / All-in
@@ -94,10 +95,8 @@ func _build_raise_panel() -> void:
 		["table_raise_three_quarter", "threequarter"], ["table_raise_pot", "pot"],
 		["table_raise_allin", "allin"],
 	]:
-		var b := Button.new()
-		b.text = tr(entry[0])
-		b.custom_minimum_size = Vector2(210, 76)
-		b.add_theme_font_size_override("font_size", UIScale.s(26))
+		var b := GoldButton.make(tr(entry[0]), "ghost", UIScale.LABEL)
+		b.custom_minimum_size = Vector2(210, 88)
 		b.pressed.connect(_on_quick.bind(entry[1]))
 		quick.add_child(b)
 
@@ -106,36 +105,30 @@ func _build_raise_panel() -> void:
 	slider_row.add_theme_constant_override("separation", 16)
 	slider_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	vbox.add_child(slider_row)
-	var minus := Button.new()
-	minus.text = "−"
+	var minus := GoldButton.make("−", "ghost", UIScale.HEAD)
 	minus.custom_minimum_size = Vector2(88, 88)
-	minus.add_theme_font_size_override("font_size", UIScale.s(40))
+	minus.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	minus.pressed.connect(_on_step.bind(-1))
 	slider_row.add_child(minus)
 	_slider = VSlider.new()
 	_slider.custom_minimum_size = Vector2(80, 300)
 	_slider.value_changed.connect(_on_slider_changed)
 	slider_row.add_child(_slider)
-	var plus := Button.new()
-	plus.text = "＋"
+	var plus := GoldButton.make("＋", "ghost", UIScale.HEAD)
 	plus.custom_minimum_size = Vector2(88, 88)
-	plus.add_theme_font_size_override("font_size", UIScale.s(40))
+	plus.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	plus.pressed.connect(_on_step.bind(1))
 	slider_row.add_child(plus)
 
 	var confirm_row := HBoxContainer.new()
 	confirm_row.add_theme_constant_override("separation", 10)
 	vbox.add_child(confirm_row)
-	var cancel := Button.new()
-	cancel.text = tr("common_cancel")
-	cancel.custom_minimum_size = Vector2(210, 84)
-	cancel.add_theme_font_size_override("font_size", UIScale.s(28))
+	var cancel := GoldButton.make(tr("common_cancel"), "ghost", UIScale.LABEL)
+	cancel.custom_minimum_size = Vector2(210, 92)
 	cancel.pressed.connect(func() -> void: _raise_panel.visible = false)
 	confirm_row.add_child(cancel)
-	var ok := Button.new()
-	ok.text = tr("common_confirm")
-	ok.custom_minimum_size = Vector2(210, 84)
-	ok.add_theme_font_size_override("font_size", UIScale.s(28))
+	var ok := GoldButton.make(tr("common_confirm"), "gold", UIScale.LABEL)
+	ok.custom_minimum_size = Vector2(210, 92)
 	ok.pressed.connect(_on_confirm_raise)
 	confirm_row.add_child(ok)
 	_raise_panel.visible = false
@@ -144,30 +137,27 @@ func _build_raise_panel() -> void:
 func _build_confirm_panel() -> void:
 	# 二次确认弹层（R-7.3.5：All-in / 免费过牌时弃牌）
 	_confirm_panel = PanelContainer.new()
-	_confirm_panel.position = Vector2(140, 60)
-	_confirm_panel.size = Vector2(760, 220)
+	_confirm_panel.position = Vector2(140, 40)
+	_confirm_panel.size = Vector2(760, 300)
 	add_child(_confirm_panel)
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 16)
 	_confirm_panel.add_child(vbox)
 	_confirm_label = Label.new()
 	_confirm_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_confirm_label.add_theme_font_size_override("font_size", UIScale.s(30))
+	_confirm_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_confirm_label.add_theme_font_size_override("font_size", UIScale.s(UIScale.HEAD))
 	vbox.add_child(_confirm_label)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 20)
 	vbox.add_child(row)
-	var no := Button.new()
-	no.text = tr("common_cancel")
+	var no := GoldButton.make(tr("common_cancel"), "ghost", UIScale.HEAD)
 	no.custom_minimum_size = Vector2(300, 88)
-	no.add_theme_font_size_override("font_size", UIScale.s(30))
 	no.pressed.connect(func() -> void: _confirm_panel.visible = false)
 	row.add_child(no)
-	var yes := Button.new()
-	yes.text = tr("common_confirm")
+	var yes := GoldButton.make(tr("common_confirm"), "danger", UIScale.HEAD)
 	yes.custom_minimum_size = Vector2(300, 88)
-	yes.add_theme_font_size_override("font_size", UIScale.s(30))
 	yes.pressed.connect(_on_confirmed)
 	row.add_child(yes)
 	_confirm_panel.visible = false
@@ -175,25 +165,24 @@ func _build_confirm_panel() -> void:
 
 func _build_preselect_row() -> void:
 	var row := HBoxContainer.new()
-	row.position = Vector2(10, 240)
-	row.size = Vector2(1020, 52)
+	# 预选按钮 88 高、纵向居中，行位置留够高度才不会压到下方的三键行
+	row.position = Vector2(10, 200)
+	row.size = Vector2(1020, 88)
 	row.add_theme_constant_override("separation", 20)
 	add_child(row)
-	_pre_check_fold = CheckBox.new()
-	_pre_check_fold.text = tr("table_preselect_check_fold")
-	_pre_check_fold.add_theme_font_size_override("font_size", UIScale.s(24))
-	_pre_check_fold.toggled.connect(_on_preselect_toggle.bind("check_fold"))
+	_pre_check_fold = _preselect_chip("table_preselect_check_fold", "check_fold")
 	row.add_child(_pre_check_fold)
-	_pre_check = CheckBox.new()
-	_pre_check.text = tr("table_preselect_check")
-	_pre_check.add_theme_font_size_override("font_size", UIScale.s(24))
-	_pre_check.toggled.connect(_on_preselect_toggle.bind("check"))
+	_pre_check = _preselect_chip("table_preselect_check", "check")
 	row.add_child(_pre_check)
-	_pre_call_any = CheckBox.new()
-	_pre_call_any.text = tr("table_preselect_call_any")
-	_pre_call_any.add_theme_font_size_override("font_size", UIScale.s(24))
-	_pre_call_any.toggled.connect(_on_preselect_toggle.bind("call_any"))
+	_pre_call_any = _preselect_chip("table_preselect_call_any", "call_any")
 	row.add_child(_pre_call_any)
+
+
+func _preselect_chip(text_key: String, kind: String) -> Button:
+	var chip := PokerStyle.toggle_chip(
+		tr(text_key), false, _on_preselect_toggle_pressed.bind(kind))
+	chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return chip
 
 
 ## —— 对外接口 ——
@@ -252,9 +241,8 @@ func show_preselect(facing_bet: bool) -> void:
 func consume_preselect(legal: Dictionary) -> Dictionary:
 	var choice := preselect
 	preselect = ""
-	_pre_check_fold.set_pressed_no_signal(false)
-	_pre_check.set_pressed_no_signal(false)
-	_pre_call_any.set_pressed_no_signal(false)
+	for chip: Button in [_pre_check_fold, _pre_check, _pre_call_any]:
+		PokerStyle.set_toggle(chip, false)
 	_set_preselect_visible(false)
 	match choice:
 		"check_fold":
@@ -281,12 +269,16 @@ func _set_preselect_visible(on: bool) -> void:
 ## —— 内部 ——
 
 
-func _on_preselect_toggle(pressed: bool, kind: String) -> void:
+func _on_preselect_toggle_pressed(pressed: bool, kind: String) -> void:
 	preselect = kind if pressed else ""
-	if pressed:
-		for pair in [[_pre_check_fold, "check_fold"], [_pre_check, "check"], [_pre_call_any, "call_any"]]:
-			if pair[1] != kind:
-				pair[0].set_pressed_no_signal(false)
+	if not pressed:
+		return
+	# 三个预选互斥：点亮一个就把另外两个熄掉（连样式一起复位）
+	for pair: Array in [
+		[_pre_check_fold, "check_fold"], [_pre_check, "check"], [_pre_call_any, "call_any"],
+	]:
+		if pair[1] != kind:
+			PokerStyle.set_toggle(pair[0], false)
 
 
 func _on_fold() -> void:

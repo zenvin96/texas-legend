@@ -2,33 +2,58 @@ class_name TableScene
 extends Control
 ## 竖屏牌桌布局（R-7.2）：上段 55% 对手弧排 / 中段 15% 公共牌+底池 / 下段 30% 英雄区。
 ## 纯视图：所有状态变化由 TableController 经动画队列驱动。
+## 视觉：art/table_background.png 作牌桌本体，桌布主题改为对贴图着色，文字全部仍是原生控件。
 
 signal back_pressed
 signal emote_pressed
 signal menu_pressed
 
-## AI 座位（引擎座位 1..5）的弧形排位（基准 1080×2340）
+const TABLE_TEXTURE := preload("res://assets/generated/art/table_background.png")
+## 贴图自带的桌布颜色，换桌布主题时以它为基准算着色比例
+const TEXTURE_BASE_FELT := Color("#1a5c3a")
+
+## 牌桌贴图的绘制矩形。素材里桌面椭圆占画幅 x 19%~81%、y 23.5%~80.5%，
+## 这组数值把椭圆放到基准坐标的 x 60~1020 / y 210~1870（上方留顶栏、下方留行动区）。
+const TABLE_RECT := Rect2(-234, -474, 1548, 2912)
+
+## AI 座位（引擎座位 1..5）的弧形排位（基准 1080×2340）。
+## SeatUI 加宽到 250 后这里按「原中心点不变」左移了 15px，座位间与屏幕边界都仍不重叠。
 const SEAT_POSITIONS := {
-	1: Vector2(40, 620),
-	2: Vector2(120, 260),
-	3: Vector2(430, 130),
-	4: Vector2(740, 260),
-	5: Vector2(820, 620),
+	1: Vector2(30, 676),
+	2: Vector2(95, 300),
+	3: Vector2(415, 250),
+	4: Vector2(735, 300),
+	5: Vector2(800, 676),
 }
+
+## 公共牌 5 张一排，居中摆放
+const COMMUNITY_CARD_SIZE := Vector2(150, 210)
+const COMMUNITY_SEP := 14
+const COMMUNITY_POS := Vector2(
+	(1080.0 - (COMMUNITY_CARD_SIZE.x * 5 + COMMUNITY_SEP * 4)) / 2.0, 1000)
+
+const HERO_CARD_SIZE := Vector2(230, 322)
+const HERO_CARDS_SEP := 20
+const HERO_CARDS_POS := Vector2(
+	(1080.0 - (HERO_CARD_SIZE.x * 2 + HERO_CARDS_SEP)) / 2.0, 1344)
+const HERO_SEAT_POS := Vector2((1080.0 - SeatUI.WIDTH) / 2.0, 1684)
+const ACTION_PANEL_POS := Vector2(20, 1900)
 
 var seats: Dictionary = {}  # seat_index -> SeatUI
 var community_cards: Array[PlayingCard] = []
 var hero_cards: Array[PlayingCard] = []
 var action_panel: ActionPanel
 
-var _felt: ColorRect
+var _felt: TextureRect
 var _title_label: Label
+var _pot_panel: GoldPanel
 var _pot_label: Label
 var _hero_seat_ui: SeatUI
 var _hero_bet_label: Label
 var _hand_hint: Label
 var _toast_label: Label
 var _banner_label: Label
+var _menu: TableMenu
 
 
 func _ready() -> void:
@@ -39,50 +64,88 @@ func _ready() -> void:
 	_build_center()
 	_build_hero_zone()
 	_build_overlays()
+	_build_menu()
 
 
 func _build_background() -> void:
-	_felt = ColorRect.new()
-	_felt.set_anchors_preset(Control.PRESET_FULL_RECT)
-	var theme_item := GameData.shop_item(String(PlayerData.equipped.get("table_theme", "theme_green")))
-	_felt.color = Color(String(theme_item.get("felt", "#1a5c3a")))
+	var backdrop := ColorRect.new()
+	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	backdrop.color = PokerStyle.BG_DEEP
+	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(backdrop)
+
+	_felt = TextureRect.new()
+	_felt.texture = TABLE_TEXTURE
+	_felt.position = TABLE_RECT.position
+	_felt.size = TABLE_RECT.size
+	_felt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_felt.stretch_mode = TextureRect.STRETCH_SCALE
+	_felt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_felt.self_modulate = _felt_tint()
 	add_child(_felt)
+
+
+## 桌布主题（R-6.4）保留：把主题色 / 贴图原色的比值当作着色系数。
+func _felt_tint() -> Color:
+	var theme_item := GameData.shop_item(String(PlayerData.equipped.get("table_theme", "theme_green")))
+	var felt := Color(String(theme_item.get("felt", "#1a5c3a")))
+	var tint := Color(
+		clampf(felt.r / maxf(TEXTURE_BASE_FELT.r, 0.02), 0.2, 2.0),
+		clampf(felt.g / maxf(TEXTURE_BASE_FELT.g, 0.02), 0.2, 2.0),
+		clampf(felt.b / maxf(TEXTURE_BASE_FELT.b, 0.02), 0.2, 2.0))
+	return Color.WHITE.lerp(tint, 0.85)
 
 
 func _build_top_bar() -> void:
 	# 顶栏只放低频操作（R-7.2.4）；下移适配安全区（R-15.3）
-	var safe_top := 0.0
-	var safe := DisplayServer.get_display_safe_area()
-	var win_size := DisplayServer.window_get_size()
-	if win_size.y > 0:
-		safe_top = float(safe.position.y) * (2340.0 / float(win_size.y))
+	var safe_top := PokerStyle.safe_top()
 	var bar := HBoxContainer.new()
 	bar.position = Vector2(20, 16 + safe_top)
-	bar.size = Vector2(1040, 80)
+	bar.size = Vector2(1040, 132)
+	bar.add_theme_constant_override("separation", 16)
 	add_child(bar)
+
 	var back := Button.new()
-	back.text = "‹ %s" % tr("common_back")
-	back.custom_minimum_size = Vector2(190, 76)
-	back.add_theme_font_size_override("font_size", UIScale.s(30))
+	PokerStyle.apply_icon_button(back, 100, "ghost")
+	back.tooltip_text = tr("common_back")
+	_center_icon(back, "back", 48)
 	back.pressed.connect(func() -> void: back_pressed.emit())
 	bar.add_child(back)
-	_title_label = Label.new()
-	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_title_label.add_theme_font_size_override("font_size", UIScale.s(30))
-	bar.add_child(_title_label)
+
+	var plate := GoldPanel.new()
+	plate.radius = 24
+	plate.padding = 12
+	plate.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.add_child(plate)
+
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 0)
+	plate.add_child(col)
+	_title_label = PokerStyle.title_label("", UIScale.HEAD)
+	col.add_child(_title_label)
+	var subtitle := PokerStyle.body_label(
+		tr("table_subtitle"), UIScale.CAPTION, PokerStyle.IVORY_DIM)
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(subtitle)
+
 	var emote := Button.new()
-	emote.text = "😀"
-	emote.custom_minimum_size = Vector2(90, 76)
-	emote.add_theme_font_size_override("font_size", UIScale.s(34))
+	PokerStyle.apply_icon_button(emote, 100, "ghost")
+	_center_icon(emote, "heart", 48)
 	emote.pressed.connect(func() -> void: emote_pressed.emit())
 	bar.add_child(emote)
+
 	var menu := Button.new()
-	menu.text = "☰"
-	menu.custom_minimum_size = Vector2(90, 76)
-	menu.add_theme_font_size_override("font_size", UIScale.s(34))
-	menu.pressed.connect(func() -> void: menu_pressed.emit())
+	PokerStyle.apply_icon_button(menu, 100, "ghost")
+	_center_icon(menu, "menu", 48)
+	menu.pressed.connect(_on_menu_button_pressed)
 	bar.add_child(menu)
+
+
+## 把线稿图标铺满一个圆形图标按钮（按钮自身只负责背景与热区）。
+func _center_icon(btn: Button, icon_name: String, box: float) -> void:
+	var icon := PokerSkin.icon_rect(icon_name, box)
+	icon.set_anchors_preset(Control.PRESET_FULL_RECT)
+	btn.add_child(icon)
 
 
 func _build_opponent_seats() -> void:
@@ -94,74 +157,101 @@ func _build_opponent_seats() -> void:
 
 
 func _build_center() -> void:
+	# 底池金色药丸（内容自适应，边池多行时自动变高）
+	var pot_wrap := CenterContainer.new()
+	pot_wrap.position = Vector2(0, 800)
+	pot_wrap.size = Vector2(1080, 170)
+	pot_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(pot_wrap)
+
+	_pot_panel = GoldPanel.new()
+	_pot_panel.radius = 40
+	_pot_panel.padding = 30
+	_pot_panel.visible = false
+	pot_wrap.add_child(_pot_panel)
+
+	var pot_row := HBoxContainer.new()
+	pot_row.add_theme_constant_override("separation", 14)
+	pot_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_pot_panel.add_child(pot_row)
+	pot_row.add_child(PokerSkin.ornament_rect("poker_chip_256", Vector2(60, 60)))
+	_pot_label = PokerStyle.body_label(
+		"", UIScale.BODY, PokerStyle.GOLD_BRIGHT, PokerType.numeric())
+	_pot_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pot_row.add_child(_pot_label)
+
 	var row := HBoxContainer.new()
-	row.position = Vector2(160, 980)
-	row.add_theme_constant_override("separation", 14)
+	row.position = COMMUNITY_POS
+	row.add_theme_constant_override("separation", COMMUNITY_SEP)
 	add_child(row)
 	for i in 5:
 		var card := PlayingCard.new()
-		card.custom_minimum_size = Vector2(140, 196)
+		card.custom_minimum_size = COMMUNITY_CARD_SIZE
 		row.add_child(card)
 		community_cards.append(card)
-	_pot_label = Label.new()
-	_pot_label.position = Vector2(0, 1200)
-	_pot_label.size = Vector2(1080, 40)
-	_pot_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_pot_label.add_theme_font_size_override("font_size", UIScale.s(30))
-	_pot_label.add_theme_color_override("font_color", Color(1.0, 0.9, 0.5))
-	add_child(_pot_label)
 
 
 func _build_hero_zone() -> void:
+	# 实时最佳牌型提示（R-7.5.1，可在设置关闭——空文本即隐藏）
+	_hand_hint = PokerStyle.body_label("", UIScale.BODY, PokerStyle.TEAL)
+	_hand_hint.position = Vector2(0, 1216)
+	_hand_hint.size = Vector2(1080, 62)
+	_hand_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(_hand_hint)
+
+	_hero_bet_label = PokerStyle.body_label(
+		"", UIScale.LABEL, PokerStyle.GOLD_BRIGHT, PokerType.numeric())
+	_hero_bet_label.position = Vector2(0, 1280)
+	_hero_bet_label.size = Vector2(1080, 56)
+	_hero_bet_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(_hero_bet_label)
+
 	# 英雄底牌大图：约 22% 屏宽/张（R-7.2.3）
 	var hero_row := HBoxContainer.new()
-	hero_row.position = Vector2(300, 1330)
-	hero_row.add_theme_constant_override("separation", 20)
+	hero_row.position = HERO_CARDS_POS
+	hero_row.add_theme_constant_override("separation", HERO_CARDS_SEP)
 	add_child(hero_row)
 	for i in 2:
 		var card := PlayingCard.new()
-		card.custom_minimum_size = Vector2(230, 322)
+		card.custom_minimum_size = HERO_CARD_SIZE
 		hero_row.add_child(card)
 		hero_cards.append(card)
+
 	_hero_seat_ui = SeatUI.new()
-	_hero_seat_ui.position = Vector2(20, 1400)
+	_hero_seat_ui.position = HERO_SEAT_POS
 	add_child(_hero_seat_ui)
 	seats[0] = _hero_seat_ui
-	_hero_bet_label = Label.new()
-	_hero_bet_label.position = Vector2(0, 1290)
-	_hero_bet_label.size = Vector2(1080, 36)
-	_hero_bet_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hero_bet_label.add_theme_font_size_override("font_size", UIScale.s(26))
-	_hero_bet_label.add_theme_color_override("font_color", Color(0.95, 0.75, 0.2))
-	add_child(_hero_bet_label)
-	# 实时最佳牌型提示（R-7.5.1，可在设置关闭——空文本即隐藏）
-	_hand_hint = Label.new()
-	_hand_hint.position = Vector2(660, 1440)
-	_hand_hint.size = Vector2(400, 40)
-	_hand_hint.add_theme_font_size_override("font_size", UIScale.s(28))
-	_hand_hint.add_theme_color_override("font_color", Color(0.75, 0.95, 0.8))
-	add_child(_hand_hint)
 
 	action_panel = ActionPanel.new()
-	action_panel.position = Vector2(20, 1900)
+	action_panel.position = ACTION_PANEL_POS
 	add_child(action_panel)
 
 
 func _build_overlays() -> void:
-	_banner_label = Label.new()
-	_banner_label.position = Vector2(0, 830)
-	_banner_label.size = Vector2(1080, 60)
-	_banner_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_banner_label.add_theme_font_size_override("font_size", UIScale.s(42))
-	_banner_label.add_theme_color_override("font_color", Color(1, 0.95, 0.6))
+	_banner_label = PokerStyle.title_label("", UIScale.TITLE)
+	_banner_label.position = Vector2(0, 684)
+	_banner_label.size = Vector2(1080, 100)
 	add_child(_banner_label)
-	_toast_label = Label.new()
-	_toast_label.position = Vector2(0, 1830)
-	_toast_label.size = Vector2(1080, 44)
+
+	# 英雄席位下方、预选行上方的窄条
+	_toast_label = PokerStyle.body_label("", UIScale.BODY, PokerStyle.IVORY)
+	_toast_label.position = Vector2(0, 2012)
+	_toast_label.size = Vector2(1080, 62)
 	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_toast_label.add_theme_font_size_override("font_size", UIScale.s(28))
-	_toast_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.9))
 	add_child(_toast_label)
+
+
+## 牌桌菜单（设计稿）：只做视图，退出/补码交回 TableController 既有流程。
+func _build_menu() -> void:
+	_menu = TableMenu.new()
+	add_child(_menu)
+	_menu.leave_requested.connect(func() -> void: back_pressed.emit())
+	_menu.topup_requested.connect(func() -> void: menu_pressed.emit())
+
+
+func _on_menu_button_pressed() -> void:
+	AudioManager.play_sfx("button")
+	_menu.open()
 
 
 ## —— 视图 API（由 TableController 调用）——
@@ -174,12 +264,14 @@ func set_title(text: String) -> void:
 func set_pot(main_amount: int, side_amounts: Array = []) -> void:
 	if main_amount <= 0 and side_amounts.is_empty():
 		_pot_label.text = ""
+		_pot_panel.visible = false
 		return
 	# R-7.2.2：有边池时分行显示「主池 / 边池1…」
-	var text := "%s %s" % [tr("table_pot"), GameData.format_chips(main_amount)]
+	var text := "%s  %s" % [tr("table_pot"), GameData.format_chips(main_amount)]
 	for i in side_amounts.size():
 		text += "\n%s%d %s" % [tr("table_side_pot"), i + 1, GameData.format_chips(side_amounts[i])]
 	_pot_label.text = text
+	_pot_panel.visible = true
 
 
 func set_community(codes: Array, highlight: Array = []) -> void:
@@ -234,9 +326,11 @@ func throw_emote(icon: String, from_seat: int, to_seat: int) -> void:
 	var flying := Label.new()
 	flying.text = icon
 	flying.add_theme_font_size_override("font_size", UIScale.s(60))
-	flying.position = seats[from_seat].position + Vector2(90, 40)
+	# 落点取席位头像中心
+	var avatar_center := Vector2(SeatUI.WIDTH / 2.0 - 30, SeatUI.AVATAR_SIZE / 2.0 - 20)
+	flying.position = seats[from_seat].position + avatar_center
 	add_child(flying)
-	var target: Vector2 = seats[to_seat].position + Vector2(90, 40)
+	var target: Vector2 = seats[to_seat].position + avatar_center
 	var tween := create_tween()
 	tween.tween_property(flying, "position", target, 0.5 * SettingsManager.anim_scale())
 	tween.tween_interval(0.8)
