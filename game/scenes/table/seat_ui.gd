@@ -10,6 +10,7 @@ const WIDTH := 250.0
 const HEIGHT := 316.0
 const AVATAR_SIZE := 120.0
 const AVATAR_POS := Vector2((WIDTH - AVATAR_SIZE) / 2.0, 0)
+const Motion := preload("res://game/ui/poker_motion.gd")
 
 ## 头像下方依次是名牌 / 筹码行 / 行动气泡
 const PLATE_TOP := AVATAR_SIZE + 6.0
@@ -22,6 +23,7 @@ const BUBBLE_H := 54.0
 var seat_index: int = 0
 
 var _avatar_bg: Panel
+var _avatar_ring: TextureRect
 var _avatar: Label
 var _avatar_art: TextureRect
 var _name_label: Label
@@ -32,6 +34,8 @@ var _status_badge: Label
 var _bet_label: Label
 var _countdown_ratio := -1.0  # <0 = 不显示
 var _active := false
+var _active_tween: Tween
+var _celebration_tween: Tween
 
 
 func _ready() -> void:
@@ -44,10 +48,11 @@ func _ready() -> void:
 	add_child(_avatar_bg)
 
 	# 金色雕花头像环压在头像外圈（纯装饰，不吃点击）
-	var ring := PokerSkin.ornament_rect("avatar_ring_256", Vector2(AVATAR_SIZE + 18, AVATAR_SIZE + 18))
-	ring.position = AVATAR_POS - Vector2(9, 9)
-	ring.size = Vector2(AVATAR_SIZE + 18, AVATAR_SIZE + 18)
-	add_child(ring)
+	_avatar_ring = PokerSkin.ornament_rect(
+		"avatar_ring_256", Vector2(AVATAR_SIZE + 18, AVATAR_SIZE + 18))
+	_avatar_ring.position = AVATAR_POS - Vector2(9, 9)
+	_avatar_ring.size = Vector2(AVATAR_SIZE + 18, AVATAR_SIZE + 18)
+	add_child(_avatar_ring)
 
 	# 写实头像铺在圆底上；没有对应贴图时隐藏，退回 emoji 文字
 	_avatar_art = TextureRect.new()
@@ -236,6 +241,34 @@ func _set_active(on: bool) -> void:
 		return
 	_active = on
 	_avatar_bg.add_theme_stylebox_override("panel", _avatar_box(on))
+	if _active_tween != null and _active_tween.is_valid():
+		_active_tween.kill()
+	_active_tween = null
+	if _avatar_ring != null:
+		_avatar_ring.scale = Vector2.ONE
+		_avatar_ring.modulate = Color.WHITE
+		if on:
+			_active_tween = Motion.breathe(_avatar_ring)
+
+
+## TableScene 用这个入口单独控制行动高亮，不改变 folded/all-in 等状态文案。
+func set_active(on: bool) -> void:
+	_set_active(on)
+
+
+## 赢家的一次性回弹；不会覆盖当前行动席位的呼吸状态。
+func celebrate() -> void:
+	if _celebration_tween != null and _celebration_tween.is_valid():
+		_celebration_tween.kill()
+	_celebration_tween = Motion.pulse(self, 1.09, 0.42)
+
+
+func reset_transient_motion() -> void:
+	if _celebration_tween != null and _celebration_tween.is_valid():
+		_celebration_tween.kill()
+	_celebration_tween = null
+	scale = Vector2.ONE
+	rotation = 0.0
 
 
 ## 头像外圈环形倒计时（R-7.2.1）；ratio 1→0，<0 隐藏

@@ -8,6 +8,8 @@ signal back_pressed
 signal emote_pressed
 signal menu_pressed
 
+const Motion := preload("res://game/ui/poker_motion.gd")
+
 const TABLE_TEXTURE := preload("res://assets/generated/art/table_background.png")
 ## 贴图自带的桌布颜色，换桌布主题时以它为基准算着色比例
 const TEXTURE_BASE_FELT := Color("#1a5c3a")
@@ -40,6 +42,9 @@ const HERO_SEAT_POS := Vector2((1080.0 - SeatUI.WIDTH) / 2.0, 1684)
 const ACTION_PANEL_POS := Vector2(20, 1900)
 ## 提示条落点：英雄席位下方、预选行上方的窄条
 const TOAST_Y := 2012.0
+## 发牌/筹码飞行动画的逻辑牌堆与底池中心（1080×2340 设计坐标）。
+const MOTION_DECK_CENTER := Vector2(540, 900)
+const MOTION_POT_CENTER := Vector2(540, 885)
 
 var seats: Dictionary = {}  # seat_index -> SeatUI
 var community_cards: Array[PlayingCard] = []
@@ -55,6 +60,9 @@ var _hero_bet_label: Label
 var _hand_hint: Label
 var _banner_label: Label
 var _menu: TableMenu
+var _motion_layer: Control
+var _active_seat := -1
+var _motion_suppressed := false
 
 
 func _ready() -> void:
@@ -229,6 +237,12 @@ func _build_hero_zone() -> void:
 
 
 func _build_overlays() -> void:
+	# 临时牌和筹码统一放在这一层，动画结束或跳过时可以一次清空。
+	_motion_layer = Control.new()
+	_motion_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_motion_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_motion_layer)
+
 	_banner_label = PokerStyle.title_label("", UIScale.TITLE)
 	_banner_label.position = Vector2(0, 684)
 	_banner_label.size = Vector2(1080, 100)
@@ -270,6 +284,7 @@ func set_pot(main_amount: int, side_amounts: Array = []) -> void:
 
 func set_community(codes: Array, highlight: Array = []) -> void:
 	for i in 5:
+		_reset_card_visual(community_cards[i])
 		if i < codes.size():
 			community_cards[i].set_card(codes[i])
 			community_cards[i].set_highlight(highlight.has(codes[i]))
@@ -280,6 +295,7 @@ func set_community(codes: Array, highlight: Array = []) -> void:
 
 func set_hero_cards(codes: Array, highlight: Array = []) -> void:
 	for i in 2:
+		_reset_card_visual(hero_cards[i])
 		if i < codes.size():
 			hero_cards[i].set_card(codes[i])
 			hero_cards[i].set_highlight(highlight.has(codes[i]))
@@ -302,6 +318,220 @@ func show_banner(text: String) -> void:
 
 func clear_banner() -> void:
 	_banner_label.text = ""
+	_banner_label.scale = Vector2.ONE
+	_banner_label.modulate = Color.WHITE
+
+
+## —— 代码动效（不依赖额外逐帧美术）——
+
+
+func set_action_seat(seat: int) -> void:
+	_active_seat = seat
+	for i in seats:
+		(seats[i] as SeatUI).set_active(i == seat)
+
+
+## 两轮依次向在手玩家发牌；对手收到牌背后淡出，英雄牌到位时翻到正面。
+func animate_hole_deal(cards_by_seat: Dictionary, hero_seat: int) -> float:
+	if _motion_disabled() or _motion_layer == null:
+		for card in hero_cards:
+			_reset_card_visual(card)
+		return 0.0
+	for card in hero_cards:
+		card.modulate.a = 0.0
+		card.scale = Vector2.ONE
+
+	var seat_ids: Array = cards_by_seat.keys()
+	seat_ids.sort()
+	var step := 0
+	for round_index in 2:
+		for raw_seat in seat_ids:
+			var seat := int(raw_seat)
+			if not seats.has(seat):
+				continue
+			var is_hero := seat == hero_seat
+			var final_card: PlayingCard = hero_cards[round_index] if is_hero else null
+			var flying_size := final_card.size if is_hero else Vector2(76, 106)
+			var flying := _spawn_flying_card("back", flying_size)
+			var start := MOTION_DECK_CENTER - flying_size / 2.0
+			var target: Vector2
+			if is_hero:
+				target = _motion_local_position(final_card)
+			else:
+				var seat_ui: SeatUI = seats[seat]
+				target = seat_ui.position + Vector2(
+					SeatUI.WIDTH / 2.0 - flying_size.x / 2.0,
+					SeatUI.AVATAR_SIZE * 0.48)
+			var finish := _finish_card_arrival.bind(flying, final_card)
+			Motion.fly_arc(
+				flying, start, target, 0.32, step * 0.055,
+				72.0 + float(step % 3) * 18.0,
+				Vector2(0.42, 0.42), Vector2.ONE,
+				-0.12 if step % 2 == 0 else 0.12, finish)
+			step += 1
+	return 1.0
+
+
+## 只动画本街新增的公共牌；牌背飞抵后横向翻开正面。
+func animate_community_deal(new_codes: Array, all_codes: Array) -> float:
+	set_community(all_codes)
+	var first := maxi(0, all_codes.size() - new_codes.size())
+	if _motion_disabled() or _motion_layer == null:
+		return 0.0
+	for offset in new_codes.size():
+		var index := first + offset
+		if index >= community_cards.size():
+			continue
+		var final_card := community_cards[index]
+		final_card.modulate.a = 0.0
+		final_card.scale = Vector2.ONE
+		var flying := _spawn_flying_card("back", final_card.size)
+		var start := MOTION_DECK_CENTER - final_card.size / 2.0
+		var target := _motion_local_position(final_card)
+		Motion.fly_arc(
+			flying, start, target, 0.36, offset * 0.13,
+			82.0 + offset * 12.0,
+			Vector2(0.55, 0.55), Vector2.ONE,
+			-0.10 if offset % 2 == 0 else 0.10,
+			_finish_card_arrival.bind(flying, final_card))
+	return 0.54 + maxf(0.0, float(new_codes.size() - 1) * 0.13)
+
+
+func animate_blinds(posts: Array) -> float:
+	if _motion_disabled():
+		return 0.0
+	for post: Dictionary in posts:
+		_spawn_chips_to_pot(int(post["seat"]), 2, 0.0)
+	return 0.48
+
+
+func animate_chips_to_pot(seat: int, all_in: bool = false) -> float:
+	if _motion_disabled():
+		return 0.0
+	_spawn_chips_to_pot(seat, 5 if all_in else 3, 0.0)
+	return 0.54
+
+
+func animate_pot_award(shares: Array) -> float:
+	if _motion_disabled():
+		return 0.0
+	for share_index in shares.size():
+		var share: Dictionary = shares[share_index]
+		var seat := int(share["seat"])
+		if not seats.has(seat):
+			continue
+		var seat_ui: SeatUI = seats[seat]
+		seat_ui.celebrate()
+		var chip_size := Vector2(42, 42)
+		var target := seat_ui.position + Vector2(
+			SeatUI.WIDTH / 2.0 - chip_size.x / 2.0, SeatUI.STACK_TOP + 8.0)
+		for chip_index in 4:
+			var chip := _spawn_chip(chip_size)
+			var delay := share_index * 0.05 + chip_index * 0.045
+			Motion.fly_arc(
+				chip, MOTION_POT_CENTER - chip_size / 2.0, target,
+				0.43, delay, 82.0 + chip_index * 17.0,
+				Vector2(0.82, 0.82), Vector2.ONE,
+				0.16 if chip_index % 2 == 0 else -0.16,
+				_discard_motion_node.bind(chip))
+	return 0.72
+
+
+func animate_banner() -> void:
+	if _banner_label.text == "":
+		return
+	_banner_label.modulate.a = 1.0
+	Motion.pulse(_banner_label, 1.08, 0.38)
+
+
+## AnimationQueue.skip_all() 会调用这里：清临时节点，并把持久控件恢复最终状态。
+func skip_motion() -> void:
+	if _motion_layer != null:
+		for child in _motion_layer.get_children():
+			child.visible = false
+			child.queue_free()
+	for card in hero_cards:
+		_reset_card_visual(card)
+	for card in community_cards:
+		_reset_card_visual(card)
+	for seat in seats.values():
+		(seat as SeatUI).reset_transient_motion()
+	if _banner_label != null:
+		_banner_label.scale = Vector2.ONE
+
+
+func suppress_motion() -> void:
+	_motion_suppressed = true
+	skip_motion()
+
+
+func resume_motion() -> void:
+	_motion_suppressed = false
+
+
+func _motion_disabled() -> bool:
+	return _motion_suppressed or Motion.is_instant()
+
+
+func _spawn_flying_card(code: String, card_size: Vector2) -> PlayingCard:
+	var card := PlayingCard.new()
+	card.static_display = true
+	card.custom_minimum_size = card_size
+	card.size = card_size
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_motion_layer.add_child(card)
+	card.set_card(code)
+	return card
+
+
+func _spawn_chip(chip_size: Vector2) -> TextureRect:
+	var chip := PokerSkin.ornament_rect("poker_chip_256", chip_size)
+	chip.size = chip_size
+	_motion_layer.add_child(chip)
+	return chip
+
+
+func _spawn_chips_to_pot(seat: int, count: int, initial_delay: float) -> void:
+	if not seats.has(seat) or _motion_layer == null:
+		return
+	var seat_ui: SeatUI = seats[seat]
+	var chip_size := Vector2(38, 38)
+	var start := seat_ui.position + Vector2(
+		SeatUI.WIDTH / 2.0 - chip_size.x / 2.0, SeatUI.STACK_TOP + 8.0)
+	var target := MOTION_POT_CENTER - chip_size / 2.0
+	for index in count:
+		var chip := _spawn_chip(chip_size)
+		Motion.fly_arc(
+			chip, start + Vector2(index * 3.0, -index * 2.0), target,
+			0.36, initial_delay + index * 0.045,
+			64.0 + index * 16.0,
+			Vector2.ONE, Vector2(0.82, 0.82),
+			-0.16 if index % 2 == 0 else 0.16,
+			_discard_motion_node.bind(chip))
+
+
+func _motion_local_position(item: Control) -> Vector2:
+	return item.global_position - _motion_layer.global_position
+
+
+func _finish_card_arrival(flying: Control, final_card: PlayingCard) -> void:
+	_discard_motion_node(flying)
+	if final_card != null and is_instance_valid(final_card):
+		Motion.flip_in(final_card)
+
+
+func _discard_motion_node(item: Control) -> void:
+	if is_instance_valid(item):
+		item.visible = false
+		item.queue_free()
+
+
+func _reset_card_visual(card: PlayingCard) -> void:
+	if card == null:
+		return
+	card.modulate = Color.WHITE
+	card.scale = Vector2.ONE
+	card.rotation = 0.0
 
 
 ## 牌桌的提示落在英雄席位下方、预选行上方的窄条里（比大厅的默认位置高）。

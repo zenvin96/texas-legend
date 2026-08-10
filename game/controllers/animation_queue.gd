@@ -6,6 +6,7 @@ extends Node
 
 signal became_idle
 signal step_started
+signal skip_requested
 
 var _queue: Array[Callable] = []
 var _running := false
@@ -21,6 +22,10 @@ func enqueue(step: Callable) -> void:
 ## 立即完成所有排队动画（跳过演出，逻辑状态不受影响）
 func skip_all() -> void:
 	_skip_requested = true
+	skip_requested.emit()
+	if not is_busy():
+		_skip_requested = false
+		became_idle.emit()
 
 
 func is_busy() -> bool:
@@ -41,7 +46,20 @@ func _run() -> void:
 		if result is float and result > 0.0 and not _skip_requested:
 			var scaled: float = result * SettingsManager.anim_scale()
 			if scaled > 0.01:
-				await get_tree().create_timer(scaled).timeout
+				await _wait_or_skip(scaled)
 	_skip_requested = false
 	_running = false
 	became_idle.emit()
+
+
+## SceneTreeTimer 启动后无法取消；用短生命周期 Timer + 每帧检查，保证 skip_all()
+## 能在下一帧打断「当前步骤」的等待，而不只是跳过后续步骤。
+func _wait_or_skip(seconds: float) -> void:
+	var timer := Timer.new()
+	timer.one_shot = true
+	add_child(timer)
+	timer.start(seconds)
+	while timer.time_left > 0.0 and not _skip_requested:
+		await get_tree().process_frame
+	timer.stop()
+	timer.queue_free()

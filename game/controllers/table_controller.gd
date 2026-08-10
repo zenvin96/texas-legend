@@ -53,6 +53,8 @@ func _ready() -> void:
 		await view.ready  # 子节点 _ready 先于父节点：等视图构建完成
 	queue = AnimationQueue.new()
 	add_child(queue)
+	queue.skip_requested.connect(view.suppress_motion)
+	queue.became_idle.connect(view.resume_motion)
 	_ui_rng.randomize()
 	AIPolicy.load_preflop_ranks(FileAccess.get_file_as_string("res://data/preflop_ranks.json"))
 	view.back_pressed.connect(_on_back_pressed)
@@ -238,6 +240,8 @@ func _on_engine_event(event: Dictionary) -> void:
 
 
 func _step_hand_started(event: Dictionary) -> float:
+	view.skip_motion()
+	view.set_action_seat(-1)
 	view.clear_banner()
 	view.set_community([])
 	view.set_hero_cards([])
@@ -266,26 +270,31 @@ func _step_blinds(event: Dictionary) -> float:
 			tr("table_sb") if p["kind"] == "sb" else tr("table_bb"),
 			GameData.format_chips(int(p["amount"]))])
 	_refresh_chips()
+	var motion_duration := view.animate_blinds(event["posts"])
 	AudioManager.play_sfx("chips_in")
-	return 0.4
+	return maxf(0.4, motion_duration)
 
 
 func _step_deal_hole(event: Dictionary) -> float:
 	var mine: Array = event["cards"].get(str(hero_seat), [])
 	view.set_hero_cards(mine)
+	var motion_duration := view.animate_hole_deal(event["cards"], hero_seat)
 	_update_hand_hint()
 	AudioManager.play_sfx("deal")
-	return 0.5
+	return maxf(0.5, motion_duration)
 
 
 func _step_action_requested(event: Dictionary) -> float:
-	_prompt_seat(int(event["seat"]))
+	var seat := int(event["seat"])
+	view.set_action_seat(seat)
+	_prompt_seat(seat)
 	return 0.0
 
 
 func _step_action_taken(event: Dictionary) -> float:
 	var seat := int(event["seat"])
 	var kind: String = event["action"]
+	view.set_action_seat(-1)
 	var seat_ui: SeatUI = view.seats.get(seat)
 	if seat_ui != null:
 		seat_ui.set_status("")
@@ -314,11 +323,14 @@ func _step_action_taken(event: Dictionary) -> float:
 				AudioManager.haptic("medium")
 		_seat_bubble(seat, text)
 	_refresh_chips()
-	return 0.35
+	var motion_duration := 0.0
+	if int(event["paid"]) > 0:
+		motion_duration = view.animate_chips_to_pot(seat, bool(event["all_in"]))
+	return maxf(0.35, motion_duration)
 
 
 func _step_street(event: Dictionary) -> float:
-	view.set_community(_current_board_codes())
+	var motion_duration := view.animate_community_deal(event["cards"], _current_board_codes())
 	for i in view.seats:
 		(view.seats[i] as SeatUI).clear_bubble()
 		(view.seats[i] as SeatUI).set_bet(0)
@@ -326,7 +338,7 @@ func _step_street(event: Dictionary) -> float:
 	_refresh_chips()
 	_update_hand_hint()
 	AudioManager.play_sfx("flip")
-	return 0.6
+	return maxf(0.6, motion_duration)
 
 
 func _step_refund(event: Dictionary) -> float:
@@ -364,6 +376,7 @@ func _display_reveal(seat: int) -> void:
 
 
 func _step_pot_awarded(event: Dictionary) -> float:
+	view.set_action_seat(-1)
 	for share: Dictionary in event["shares"]:
 		var seat := int(share["seat"])
 		_display_reveal(seat)  # 赢家必亮
@@ -371,11 +384,12 @@ func _step_pot_awarded(event: Dictionary) -> float:
 		if seat_ui != null:
 			seat_ui.show_bubble("+" + GameData.format_chips(int(share["amount"])))
 	_refresh_chips()
+	var motion_duration := view.animate_pot_award(event["shares"])
 	var big: bool = int(event["amount"]) >= 100 * engine.state.bb_amount
 	AudioManager.play_sfx("win_big" if big else "chips_collect")
 	if big and event["shares"].size() > 0 and int(event["shares"][0]["seat"]) == hero_seat:
 		AudioManager.haptic("heavy")
-	return 0.7
+	return maxf(0.7, motion_duration)
 
 
 func _step_hand_ended(event: Dictionary) -> float:
@@ -399,6 +413,7 @@ func _step_hand_ended(event: Dictionary) -> float:
 		if not winners.is_empty():
 			view.show_banner("%s %s" % [
 				engine.state.seats[int(winners[0])].player_name, tr("table_wins_pot")])
+	view.animate_banner()
 	_refresh_chips()
 	if mode == MODE_PLAY:
 		_post_hand_bookkeeping(summary)

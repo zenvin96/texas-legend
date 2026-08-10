@@ -24,11 +24,6 @@ AudioManager="*res://autoload/audio_manager.gd"
 SceneRouter="*res://autoload/scene_router.gd"
 Toast="*res://autoload/toast.gd"
 
-[gui]
-
-theme/custom="res://game/ui/poker_theme.tres"
-theme/custom_font="res://assets/fonts/NotoSansSC.ttf"
-
 [display]
 
 window/size/viewport_width=1080
@@ -42,6 +37,11 @@ window/handheld/orientation=1
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/gut/plugin.cfg")
+
+[gui]
+
+theme/custom="res://game/ui/poker_theme.tres"
+theme/custom_font="res://assets/fonts/NotoSansSC.ttf"
 
 [input_devices]
 
