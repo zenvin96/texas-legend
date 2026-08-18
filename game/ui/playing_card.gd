@@ -153,12 +153,9 @@ func _apply_back() -> void:
 	_back_inlay.offset_top = pad
 	_back_inlay.offset_right = -pad
 	_back_inlay.offset_bottom = -pad
-	var inlay := StyleBoxFlat.new()
-	inlay.bg_color = Color(0, 0, 0, 0)
-	inlay.border_color = Color(1, 1, 1, 0.16)
-	inlay.set_border_width_all(2)
-	inlay.set_corner_radius_all(maxi(_radius() - int(pad * 0.6), 4))
-	inlay.anti_aliasing = true
+	var inlay: StyleBox = PokerStyle.glass(
+		maxi(_radius() - int(pad * 0.6), 4), Color(1, 1, 1, 0.16), 2,
+		Color(0, 0, 0, 0))
 	_back_inlay.add_theme_stylebox_override("panel", inlay)
 	_label.text = ""
 	# 中央压一枚低透明度花色作牌背纹样
@@ -192,38 +189,24 @@ func _radius() -> int:
 
 
 ## 空位：虚位感的白 3% 底 + 白 14% 细框（mockup 未发牌占位）
-func _empty_box() -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(1, 1, 1, 0.03)
-	sb.border_color = Color(1, 1, 1, 0.14)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(_radius())
-	sb.anti_aliasing = true
-	return sb
+func _empty_box() -> StyleBox:
+	return PokerStyle.glass(_radius(), Color(1, 1, 1, 0.14), 2, Color(1, 1, 1, 0.03))
 
 
-func _back_box(tint: Color) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = tint.darkened(0.35)
-	sb.border_color = PokerStyle.GOLD_BRIGHT if highlighted else Color(1, 1, 1, 0.12)
-	sb.set_border_width_all(3)
-	sb.set_corner_radius_all(_radius())
-	sb.shadow_color = Color(0, 0, 0, 0.45)
-	sb.shadow_size = 6
-	sb.shadow_offset = Vector2(0, 3)
-	sb.anti_aliasing = true
-	return sb
+func _back_box(tint: Color) -> StyleBox:
+	return GradientStyleBox.make(
+		tint.darkened(0.35), tint.darkened(0.35), 180.0, _radius(),
+		PokerStyle.GOLD_BRIGHT if highlighted else Color(1, 1, 1, 0.12), 3.0) \
+		.with_shadow(Color(0, 0, 0, 0.45), 6.0, Vector2(0, 3))
 
 
 ## 牌面：无描边、软阴影（mockup 牌面语言）；高亮转金框 + 金晕
-func _face_box() -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = FACE_BG_HIGHLIGHT if highlighted else FACE_BG
-	sb.border_color = PokerStyle.GOLD_BRIGHT if highlighted else Color(0, 0, 0, 0)
-	sb.set_border_width_all(4 if highlighted else 0)
-	sb.set_corner_radius_all(_radius())
-	sb.shadow_color = Color(PokerStyle.GOLD, 0.55) if highlighted else Color(0, 0, 0, 0.45)
-	sb.shadow_size = 12 if highlighted else 6
-	sb.shadow_offset = Vector2(0, 0) if highlighted else Vector2(0, 3)
-	sb.anti_aliasing = true
-	return sb
+func _face_box() -> StyleBox:
+	if highlighted:
+		return GradientStyleBox.make(
+			FACE_BG_HIGHLIGHT, FACE_BG_HIGHLIGHT, 180.0, _radius(),
+			PokerStyle.GOLD_BRIGHT, 4.0) \
+			.with_shadow(Color(PokerStyle.GOLD, 0.55), 12.0, Vector2(0, 0))
+	return GradientStyleBox.make(
+		FACE_BG, FACE_BG, 180.0, _radius()) \
+		.with_shadow(Color(0, 0, 0, 0.45), 6.0, Vector2(0, 3))

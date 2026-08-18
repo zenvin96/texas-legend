@@ -121,16 +121,13 @@ func _build_header() -> void:
 	# 余额药丸（panel_alt 底 + 发丝边）
 	var pill := PanelContainer.new()
 	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var pill_box := StyleBoxFlat.new()
-	pill_box.bg_color = Palette.PANEL_ALT
-	pill_box.border_color = Palette.hairline(0.07)
-	pill_box.set_border_width_all(Palette.HAIRLINE_W)
-	pill_box.set_corner_radius_all(Palette.RADIUS_CHIP + 3)
+	var pill_box: StyleBox = PokerStyle.glass(
+		Palette.RADIUS_CHIP + 3, Palette.hairline(0.07), Palette.HAIRLINE_W,
+		Palette.PANEL_ALT)
 	pill_box.content_margin_left = 30
 	pill_box.content_margin_right = 30
 	pill_box.content_margin_top = 14
 	pill_box.content_margin_bottom = 14
-	pill_box.anti_aliasing = true
 	pill.add_theme_stylebox_override("panel", pill_box)
 	row.add_child(pill)
 

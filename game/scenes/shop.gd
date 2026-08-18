@@ -46,16 +46,13 @@ func _build_top_bar() -> void:
 	add_child(header)
 
 	var pill := PanelContainer.new()
-	var pill_box := StyleBoxFlat.new()
-	pill_box.bg_color = Palette.PANEL_ALT
-	pill_box.border_color = Palette.hairline(0.07)
-	pill_box.set_border_width_all(Palette.HAIRLINE_W)
-	pill_box.set_corner_radius_all(Palette.RADIUS_CHIP + 3)
+	var pill_box: StyleBox = PokerStyle.glass(
+		Palette.RADIUS_CHIP + 3, Palette.hairline(0.07), Palette.HAIRLINE_W,
+		Palette.PANEL_ALT)
 	pill_box.content_margin_left = 26
 	pill_box.content_margin_right = 26
 	pill_box.content_margin_top = 12
 	pill_box.content_margin_bottom = 12
-	pill_box.anti_aliasing = true
 	pill.add_theme_stylebox_override("panel", pill_box)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
@@ -215,13 +212,8 @@ func _card_back_preview(item: Dictionary) -> Control:
 	var tint := Color(String(item.get("color", "#2255aa")))
 	var frame := Panel.new()
 	frame.custom_minimum_size = Vector2(100, 140)
-	var box := StyleBoxFlat.new()
-	box.bg_color = tint.darkened(0.35)
-	box.border_color = Palette.hairline(0.12)
-	box.set_border_width_all(3)
-	box.set_corner_radius_all(14)
-	box.anti_aliasing = true
-	frame.add_theme_stylebox_override("panel", box)
+	frame.add_theme_stylebox_override("panel", PokerStyle.glass(
+		14, Palette.hairline(0.12), 3, tint.darkened(0.35)))
 
 	var mark := Label.new()
 	mark.text = "♠"
@@ -238,13 +230,8 @@ func _card_back_preview(item: Dictionary) -> Control:
 func _table_theme_preview(item: Dictionary) -> Control:
 	var frame := Panel.new()
 	frame.custom_minimum_size = Vector2(190, 126)
-	var rim_box := StyleBoxFlat.new()
-	rim_box.bg_color = Color(String(item.get("rim", "#171E26")))
-	rim_box.border_color = Palette.hairline(0.12)
-	rim_box.set_border_width_all(3)
-	rim_box.set_corner_radius_all(20)
-	rim_box.anti_aliasing = true
-	frame.add_theme_stylebox_override("panel", rim_box)
+	frame.add_theme_stylebox_override("panel", PokerStyle.glass(
+		20, Palette.hairline(0.12), 3, Color(String(item.get("rim", "#171E26")))))
 
 	var felt := Panel.new()
 	felt.position = Vector2(16, 14)

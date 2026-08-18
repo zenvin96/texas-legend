@@ -316,12 +316,8 @@ func _build_empty_state() -> Control:
 		ghost.position = Vector2(center_x + float(entry[0]) - card_size.x / 2.0, 30)
 		ghost.rotation_degrees = float(entry[1])
 		ghost.pivot_offset = card_size / 2.0
-		var ghost_box := StyleBoxFlat.new()
-		ghost_box.bg_color = Color(1, 1, 1, 0.02)
-		ghost_box.border_color = Color(1, 1, 1, 0.10)
-		ghost_box.set_border_width_all(Palette.HAIRLINE_W)
-		ghost_box.set_corner_radius_all(22)
-		ghost_box.anti_aliasing = true
+		var ghost_box: StyleBox = PokerStyle.glass(
+			22, Color(1, 1, 1, 0.10), Palette.HAIRLINE_W, Color(1, 1, 1, 0.02))
 		ghost.add_theme_stylebox_override("panel", ghost_box)
 		ghosts.add_child(ghost)
 

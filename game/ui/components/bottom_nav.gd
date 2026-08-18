@@ -37,18 +37,15 @@ func _build() -> void:
 	for child in get_children():
 		child.queue_free()
 
-	# mockup 导航条：nav_bar 深底 + 白 7% 发丝边，无金框
+	# mockup 导航条：nav_bar 深底 + 白 7% 发丝边，无金框（环带画法，避开 AA 亮缝）
 	var panel := PanelContainer.new()
-	var box := StyleBoxFlat.new()
-	box.bg_color = Color(Palette.NAV_BAR, 0.97)
-	box.border_color = Palette.hairline(0.07)
-	box.set_border_width_all(Palette.HAIRLINE_W)
-	box.set_corner_radius_all(Palette.RADIUS_ROW)
+	var box: StyleBox = PokerStyle.glass(
+		Palette.RADIUS_ROW, Palette.hairline(0.07), Palette.HAIRLINE_W,
+		Color(Palette.NAV_BAR, 0.97))
 	box.content_margin_left = 10
 	box.content_margin_right = 10
 	box.content_margin_top = 8
 	box.content_margin_bottom = 8
-	box.anti_aliasing = true
 	panel.add_theme_stylebox_override("panel", box)
 	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(panel)
@@ -144,19 +141,17 @@ func _build_sheet() -> Control:
 	blocker.pressed.connect(overlay.queue_free)
 	overlay.add_child(blocker)
 
-	# 底部抽屉：上圆角面板贴底，行是无边框内嵌面（去线框语言）
+	# 底部抽屉：上圆角面板贴底，行是无边框内嵌面（去线框语言）；
+	# 只圆上两角 → 四角独立环带
 	var sheet := PanelContainer.new()
-	var box := StyleBoxFlat.new()
-	box.bg_color = Palette.PANEL
-	box.border_color = Palette.hairline(0.08)
-	box.set_border_width_all(Palette.HAIRLINE_W)
-	box.corner_radius_top_left = Palette.RADIUS_FEATURE
-	box.corner_radius_top_right = Palette.RADIUS_FEATURE
+	var top_r := float(Palette.RADIUS_FEATURE)
+	var box := GradientStyleBox.make_corners(
+		Palette.PANEL, Palette.PANEL, 180.0, Vector4(top_r, top_r, 0.0, 0.0),
+		Palette.hairline(0.08), Palette.HAIRLINE_W)
 	box.content_margin_left = 40
 	box.content_margin_right = 40
 	box.content_margin_top = 30
 	box.content_margin_bottom = 40 + PokerStyle.safe_bottom()
-	box.anti_aliasing = true
 	sheet.add_theme_stylebox_override("panel", box)
 	sheet.anchor_left = 0.0
 	sheet.anchor_right = 1.0
@@ -175,8 +170,10 @@ func _build_sheet() -> Control:
 		btn.custom_minimum_size = Vector2(0, 132)
 		PokerStyle.apply_button(btn, "ghost")
 		for state in ["normal", "hover", "pressed", "disabled", "focus"]:
-			var sb: StyleBoxFlat = btn.get_theme_stylebox(state)
-			sb.set_border_width_all(0)  # 抽屉行只点染不描边
+			var sb := btn.get_theme_stylebox(state)
+			if sb is GradientStyleBox:
+				(sb as GradientStyleBox).border_width = 0.0  # 抽屉行只点染不描边
+			sb.set_content_margin_all(0)  # StyleBox 基类方法，无需转型
 		var row := HBoxContainer.new()
 		row.set_anchors_preset(Control.PRESET_FULL_RECT)
 		row.add_theme_constant_override("separation", 20)

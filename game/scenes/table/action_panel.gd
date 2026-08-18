@@ -315,9 +315,9 @@ func _build_confirm_panel() -> void:
 	vbox.add_child(_confirm_label)
 
 	_confirm_note = PanelContainer.new()
-	var note_box := PokerStyle.inset(Palette.RADIUS_PLATE, Color(Palette.DANGER, 0.10))
-	note_box.border_color = Color(Palette.DANGER, 0.30)
-	note_box.set_border_width_all(Palette.HAIRLINE_W)
+	var note_box := PokerStyle.glass(
+		Palette.RADIUS_PLATE, Color(Palette.DANGER, 0.30), Palette.HAIRLINE_W,
+		Color(Palette.DANGER, 0.10))
 	note_box.set_content_margin_all(26)
 	_confirm_note.add_theme_stylebox_override("panel", note_box)
 	_confirm_note_label = PokerStyle.body_label("", UIScale.LABEL, Color("#F2A0A2"))

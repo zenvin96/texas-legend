@@ -206,17 +206,14 @@ func _build_hero() -> void:
 
 
 ## mockup hero pill：深底 + 薄荷描边全圆角；active 提亮描边并开始呼吸
-func _pill_box(active: bool) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color("#080F0E", 0.9)
-	sb.border_color = Color(Palette.MINT, 0.8 if active else 0.35)
-	sb.set_border_width_all(Palette.HAIRLINE_W + (2 if active else 0))
-	sb.set_corner_radius_all(int(HERO_H / 2.0))
+func _pill_box(active: bool) -> StyleBox:
+	var sb := PokerStyle.glass(
+		int(HERO_H / 2.0), Color(Palette.MINT, 0.8 if active else 0.35),
+		Palette.HAIRLINE_W + (2 if active else 0), Color("#080F0E", 0.9))
 	sb.content_margin_left = 16
 	sb.content_margin_right = 30
 	sb.content_margin_top = 14
 	sb.content_margin_bottom = 14
-	sb.anti_aliasing = true
 	return sb
 
 
@@ -269,16 +266,12 @@ func _build_bet_pill(pos: Vector2, width: float) -> void:
 	_bet_wrap.visible = false
 	add_child(_bet_wrap)
 	var bet_pill := PanelContainer.new()
-	var pill_box := StyleBoxFlat.new()
-	pill_box.bg_color = Color(Palette.GOLD, 0.14)
-	pill_box.border_color = Color(Palette.GOLD, 0.30)
-	pill_box.set_border_width_all(Palette.HAIRLINE_W)
-	pill_box.set_corner_radius_all(24)
+	var pill_box: StyleBox = PokerStyle.glass(
+		24, Color(Palette.GOLD, 0.30), Palette.HAIRLINE_W, Color(Palette.GOLD, 0.14))
 	pill_box.content_margin_left = 18
 	pill_box.content_margin_right = 18
 	pill_box.content_margin_top = 4
 	pill_box.content_margin_bottom = 4
-	pill_box.anti_aliasing = true
 	bet_pill.add_theme_stylebox_override("panel", pill_box)
 	_bet_wrap.add_child(bet_pill)
 	_bet_label = Label.new()
@@ -289,14 +282,10 @@ func _build_bet_pill(pos: Vector2, width: float) -> void:
 	bet_pill.add_child(_bet_label)
 
 
-func _plate_box() -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color("#080F0E", 0.82)
-	sb.border_color = Palette.hairline(0.09)
-	sb.set_border_width_all(Palette.HAIRLINE_W)
-	sb.set_corner_radius_all(Palette.RADIUS_PLATE)
-	sb.anti_aliasing = true
-	return sb
+func _plate_box() -> StyleBox:
+	return PokerStyle.glass(
+		Palette.RADIUS_PLATE, Palette.hairline(0.09), Palette.HAIRLINE_W,
+		Color("#080F0E", 0.82))
 
 
 ## —— 数据接口（两种形态共用）——

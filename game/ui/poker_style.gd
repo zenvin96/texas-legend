@@ -29,19 +29,18 @@ const BORDER := Palette.HAIRLINE_W
 
 
 ## 标准面板：平面深蓝底 + 白色发丝边。没有金边、没有玻璃感——金边只属于 CTA 与底池。
+## 用 GradientStyleBox 环带画边框：StyleBoxFlat 的 AA 环在真机 1.08x 亚像素上
+## 会与边框叠绘出一条位置相关的亮缝（8% 白能叠到 30%），所有容器边框
+## 粗细不一的元凶；环带是单次合成，像素值即 CSS 口径（描边色压底色）。
 static func glass(
 	radius: int = RADIUS_CARD,
 	border_color: Color = Color(1, 1, 1, 0.08),
 	border_width: int = BORDER,
 	bg: Color = Color(Palette.PANEL, 0.97)
 ) -> StyleBox:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border_color
-	sb.set_border_width_all(border_width)
-	sb.set_corner_radius_all(radius)
-	# 不开 border_blend：它把 3px 发丝线晕成渐变带（毛边主因）；柔和感靠低透明度即可
-	sb.anti_aliasing = true
+	var sb := GradientStyleBox.make(bg, bg, 180.0, radius, border_color, border_width)
+	# StyleBoxFlat 的隐式内容边距 = 边框宽；换环带后补上，容器内边距不变
+	sb.set_content_margin_all(border_width)
 	return sb
 
 
@@ -51,6 +50,7 @@ static func inset(radius: int = Palette.RADIUS_CHIP, bg: Color = Color(1, 1, 1, 
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg
 	sb.set_corner_radius_all(radius)
+	sb.corner_detail = 16
 	sb.anti_aliasing = true
 	return sb
 
@@ -122,12 +122,11 @@ static func button_box_flat(variant: String, state: String) -> StyleBox:
 		"disabled":
 			bg = Color(bg.darkened(0.30), bg.a * 0.5)
 			border = Color(border, border.a * 0.4)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.set_border_width_all(0 if variant == "plain" else BORDER)
-	sb.set_corner_radius_all(radius)
-	sb.anti_aliasing = true
+	var sb := GradientStyleBox.make(
+		bg, bg, 180.0, radius, border, 0.0 if variant == "plain" else BORDER)
+	if variant != "plain":
+		# StyleBoxFlat 的默认内容边距=边框宽；换环带后补上，按钮内边距不变
+		sb.set_content_margin_all(BORDER)
 	return sb
 
 
@@ -241,7 +240,10 @@ static func _apply_button_font_colors(btn: Button, variant: String) -> void:
 static func set_button_radius(btn: Button, radius: int) -> void:
 	for state: String in ["normal", "hover", "pressed", "disabled", "focus"]:
 		var sb: StyleBox = btn.get_theme_stylebox(state)
-		if sb is StyleBoxFlat:
+		if sb is GradientStyleBox:
+			(sb as GradientStyleBox).corner_radius = radius
+			sb.emit_changed()  # 直改属性不发信号，需手动请求重绘
+		elif sb is StyleBoxFlat:
 			(sb as StyleBoxFlat).set_corner_radius_all(radius)
 
 
@@ -259,6 +261,7 @@ static func apply_icon_button(btn: Button, diameter: float, variant: String = "g
 			(sb as StyleBoxFlat).set_corner_radius_all(int(diameter * 0.33))
 		elif sb is GradientStyleBox:
 			(sb as GradientStyleBox).corner_radius = diameter * 0.33
+			sb.emit_changed()  # 直改属性不发信号，需手动请求重绘
 	_apply_button_font_colors(btn, variant)
 
 

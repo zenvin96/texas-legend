@@ -158,16 +158,13 @@ func _build_center() -> void:
 	add_child(pot_wrap)
 
 	_pot_panel = PanelContainer.new()
-	var pill := StyleBoxFlat.new()
-	pill.bg_color = Color("#060E0D", 0.7)
-	pill.border_color = Color(Palette.GOLD, 0.28)
-	pill.set_border_width_all(Palette.HAIRLINE_W)
-	pill.set_corner_radius_all(PokerStyle.RADIUS_PILL)
+	var pill: StyleBox = PokerStyle.glass(
+		PokerStyle.RADIUS_PILL, Color(Palette.GOLD, 0.28), Palette.HAIRLINE_W,
+		Color("#060E0D", 0.7))
 	pill.content_margin_left = 34
 	pill.content_margin_right = 34
 	pill.content_margin_top = 16
 	pill.content_margin_bottom = 16
-	pill.anti_aliasing = true
 	_pot_panel.add_theme_stylebox_override("panel", pill)
 	_pot_panel.visible = false
 	pot_wrap.add_child(_pot_panel)

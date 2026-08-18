@@ -796,9 +796,9 @@ func _show_leave_sheet() -> void:
 
 	if mid_hand:
 		var warn := PanelContainer.new()
-		var warn_box := PokerStyle.inset(Palette.RADIUS_PLATE, Color(Palette.DANGER, 0.10))
-		warn_box.border_color = Color(Palette.DANGER, 0.30)
-		warn_box.set_border_width_all(Palette.HAIRLINE_W)
+		var warn_box := PokerStyle.glass(
+			Palette.RADIUS_PLATE, Color(Palette.DANGER, 0.30), Palette.HAIRLINE_W,
+			Color(Palette.DANGER, 0.10))
 		warn_box.set_content_margin_all(24)
 		warn.add_theme_stylebox_override("panel", warn_box)
 		var warn_label := PokerStyle.body_label(

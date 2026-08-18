@@ -129,12 +129,8 @@ func _refresh() -> void:
 	g.offsets = PackedFloat32Array([0.0, Palette.FELT_GRADIENT_MID_STOP, 1.0])
 	g.colors = PackedColorArray([felt_color, felt_color.darkened(0.35), felt_color.darkened(0.6)])
 
-	var line_box := StyleBoxFlat.new()
-	line_box.bg_color = Color(0, 0, 0, 0)
-	line_box.border_color = Color(Palette.GOLD, 0.16)
-	line_box.set_border_width_all(Palette.HAIRLINE_W)
-	line_box.set_corner_radius_all(
-		int(maxf(radius - Palette.FELT_RIM_W - Palette.FELT_HAIRLINE_INSET, 0.0)))
-	line_box.corner_detail = 24
-	line_box.anti_aliasing = true
+	var line_box := GradientStyleBox.make(
+		Color(0, 0, 0, 0), Color(0, 0, 0, 0), 180.0,
+		maxf(radius - Palette.FELT_RIM_W - Palette.FELT_HAIRLINE_INSET, 0.0),
+		Color(Palette.GOLD, 0.16), Palette.HAIRLINE_W)
 	_hairline.add_theme_stylebox_override("panel", line_box)

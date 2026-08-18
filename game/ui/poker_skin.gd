@@ -77,15 +77,13 @@ static func chip_rect(box_size: Vector2, color: Color = Palette.GOLD) -> Control
 
 
 ## 装饰细环：透明底 + 白色发丝圆框（代替旧的雕花头像环贴图）。
+## corner_radius 传大值，GradientStyleBox 自动夹到半短边 = 正圆。
 static func ring_rect(box_size: Vector2) -> Control:
 	var ring := Panel.new()
 	ring.custom_minimum_size = box_size
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0, 0, 0, 0)
-	sb.border_color = Palette.hairline(0.22)
-	sb.set_border_width_all(Palette.HAIRLINE_W)
-	sb.set_corner_radius_all(int(minf(box_size.x, box_size.y) / 2.0))
-	sb.anti_aliasing = true
+	var sb := GradientStyleBox.make(
+		Color(0, 0, 0, 0), Color(0, 0, 0, 0), 180.0, 1.0e6,
+		Palette.hairline(0.22), Palette.HAIRLINE_W)
 	ring.add_theme_stylebox_override("panel", sb)
 	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return ring
