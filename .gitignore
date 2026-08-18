@@ -19,5 +19,12 @@ mono_crash.*.json
 .DS_Store
 *.tmp
 
+# Godot 导出的 iOS 大产物（可用导出模板重新生成，不入库）
+build/ios/PocketHoldem.pck
+build/ios/PocketHoldem.xcframework/*/libgodot.a
+
+# 本地临时探针脚本
+tmp/
+
 # Xcode per-user state
 xcuserdata/

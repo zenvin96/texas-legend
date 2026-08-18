@@ -1,4 +1,4 @@
-# 口袋德州 / Pocket Hold'em
+# 德州传奇 / Texas Hold'em Legend
 
 竖屏单机德州扑克（Play Money）· Godot 4.x 学习项目。产品与规则规范见 `PRD.md`。
 
