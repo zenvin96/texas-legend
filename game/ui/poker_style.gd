@@ -236,6 +236,15 @@ static func _apply_button_font_colors(btn: Button, variant: String) -> void:
 		"font_disabled_color", Color(GOLD_DIM, 0.95) if variant == "gold" else Color(fc, 0.6))
 
 
+## 换圆角档（快捷档 chip 是 11px 圆角，不是按钮的 16px）。
+## 必须在 apply_button 之后调用——每次套变体都会重建 StyleBox。
+static func set_button_radius(btn: Button, radius: int) -> void:
+	for state: String in ["normal", "hover", "pressed", "disabled", "focus"]:
+		var sb: StyleBox = btn.get_theme_stylebox(state)
+		if sb is StyleBoxFlat:
+			(sb as StyleBoxFlat).set_corner_radius_all(radius)
+
+
 ## 圆形/圆角图标按钮（返回 / 表情 / 菜单 / 关闭）：mockup 的白 6% 圆角块。
 static func apply_icon_button(btn: Button, diameter: float, variant: String = "ghost") -> void:
 	btn.custom_minimum_size = Vector2(diameter, diameter)

@@ -44,6 +44,7 @@ table_action_call,Call,Call
 table_action_bet,Bet,Bet
 table_action_raise,Raise,Raise
 table_raise_min,Min,最小
+table_raise_third_pot,1/3 Pot,1/3 池
 table_raise_half_pot,1/2 Pot,1/2 池
 table_raise_three_quarter,3/4 Pot,3/4 池
 table_raise_pot,Pot,满池
@@ -274,3 +275,5 @@ welcome_headline,Learn the game at a real table,在真实牌桌上学会德州
 welcome_body,Start at the Rookie Table with practice chips — coached prompts walk you through your first hands.,从新手桌起步，教学提示会陪你打完最初几手；筹码只是练习币，输赢都无压力。
 welcome_deal,Deal my first hand,发我第一手牌
 welcome_skip,I've played before — skip,我玩过，直接进大厅
+table_raise_to,Raise to,加注到
+table_confirm_raise,Confirm raise,确认加注

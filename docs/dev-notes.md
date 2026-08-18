@@ -225,3 +225,77 @@ scratchpad zoom_* 截图流程——以后查边缘质量就用「1080 截图 + 
 否则下次加载被丢弃）。视觉自检探针（行动状态卡、ftue_seen 开关）在未跟踪的
 `tmp/` 下（probe_action_states、probe_set_ftue），复查这些状态时直接用。
 改存档 JSON 别用外部脚本——SaveIO 有 checksum，手改会触发 .bak 回退（本轮踩过）。
+
+### D-10 补：牌桌重叠修复 + 加注面板照 mockup 04 重构（2026-08-18）
+
+用户实测报了两处：底部下注区域、桌面顶部重叠。多帧截图（tmp/probe_table_frames.gd）
+定位到三个根因：
+
+1. 发牌动画的对手牌背落点 `AVATAR_SIZE*0.48` 正好压住名牌 → 改为对准头像
+   tile 中心（牌背短暂盖头像可以，压名字不行），并缩到 66×92。
+2. SeatUI 状态徽章（…/ALL-IN/🚪）在 (0,2)，被头像盖得只剩边角 → 移到
+   tile 正上方居中 (-50)。
+3. 加注面板还是旧的右侧竖排（490×990），确认行会压到下方 Bet 键，且与
+   v2 设计稿完全不同 → 照 mockup 04「Sizing open」重构：全宽片层
+   （加注到 + 金额/BB/占比头行、横向滑条 ± 步进 1BB、单行快捷档 All-in 红档）
+   + SIZING 态用「取消/确认加注」原位替换三键行（_sizing_row）。
+   状态恢复口径：hide_actions/show_actions/show_preselect 都要收/放
+   `_buttons_row` 与 `_sizing_row`，漏一处按钮就会永久消失。
+
+字体（用户问 font family 是否对齐设计稿）：审计结论是「已对齐」——主题
+default_font 与 PokerType 全部走 Sora(拉丁/数字)→NotoSansSC(中文) 链，字重钉在
+mockup 的 400–700 档；本轮删掉 project.godot 里残留的
+`theme/custom_font=NotoSansSC.ttf` 死配置（裸 Noto 默认实例是 Thin(100)，
+留着是个坑）。像素对照见 tmp/probe_font_check.gd（theme 行 ≡ sora 行 ≢ noto 行）。
+
+### D-12 底部下注区照 mockup 03 补齐：常驻档位行 + 三键金额副行（2026-08-18）
+
+用户再次实测「cash table 底部下注区域跟 claude design 上不一样」。回读设计稿
+`Poker App UIUX.dc.html` 的 03 竖屏牌桌，底部行动区其实是**两行**：
+
+```
+padding 8/14/22, gap 9
+[⅓ pot $14][½ pot $21][Pot $41][All-in]   h42 r11 gap6  font 11.5/600
+[Fold flex1][Call+$13][Raise+$34 flex1.15] h58 r16 gap8
+```
+
+此前只落地了三键，档位全被关进加注面板，于是英雄回合下三键上方是一大片空白；
+Call/Raise 也没有金额副行（Call 是「Call 190」单行，Raise 干脆不显示金额）。
+本轮按稿补齐：
+
+- **常驻档位行**（`_preset_row`）：⅓ 池 / ½ 池 / 满池 / All-in，带实时金额，
+  42px 设计高、11px 圆角（新增 `PokerStyle.set_button_radius`，因为
+  `button_box_flat` 的圆角固定在 16px 的按钮档）。不能加注时整行收起。
+  点档位只是**按该档打开加注面板**，确认仍是第二次点按；All-in 直接进红色确认卡。
+- **三键金额副行**：Button 只认单行文本，所以主/副行另铺一层
+  `MOUSE_FILTER_IGNORE` 的 VBox（`_two_line`），变体换档与 disabled 时字色
+  由 `_tint_button` 统一刷——两行标签不吃 Button 自己的 `font_color`。
+- **几何全部按稿换算**（设计 px × 2.769）：行 x=19 宽 1002（屏幕左右留白 39）、
+  行距 25、档位间距 17、三键间距 22、三键下沿距屏底 61。预选行占档位行同一格，
+  这样「非我行动 → 我行动」两态不跳版。
+- **池底档口径修正**：原来 ½ 档直接取 `_pot/2`，那是 bet 口径；金额一旦显示在
+  chip 上就露馅了。统一改成加注到口径 `to_call + 比例 ×(pot + to_call)`，
+  满池 = 再加注一个跟平后的池子，`to_call = 0` 时自然退化成 bet 的池比例。
+- **滑条粒度 1 而不是 1BB**：按 BB 吸附会把「满池 1210」吸成 1180，
+  chip 上的数和面板里的数对不上。±1BB 仍由步进键负责（R-7.3.2）。
+- **加注片层高度 356 → 380**：上沿刚好盖过英雄名牌顶端（1729），
+  否则名牌的绿描边会露一道弧线在片层外面，看着像渲染错误。
+  片层遮住英雄名牌是接受的——纵向预算装不下（片层 + 档位行 + 三键 = 610 > 440），
+  且片层头行已经写了 BB 与占筹码百分比。
+- **确认卡改为内容自适应**：原本固定 1000×560，中文短文案下方空一大块。
+  改成量 `get_combined_minimum_size` 后贴着三键下沿对齐。坑：自动换行的 Label
+  必须先给 `custom_minimum_size.x`，否则最小高度是按 0 宽折行算的，
+  实测量出 ~2000px 把卡顶到半屏高。
+
+与 PRD 的分工：常驻行是 mockup 的 4 档（稿上就 4 个），R-7.3.2 要求的
+最小 / ½ / ¾ / 满池 / All-in 五档仍在加注片层内，两处都在，互不重复
+（片层打开时常驻行收起，同屏永远只有一排档位）。
+
+探针：`tmp/probe_bottom.gd`（rest / sizing / preselect / allin / freefold 五态，
+`PROBE_MODE` 环境变量切）、`tmp/probe_table_sizing.gd`（真实牌桌上等到英雄回合
+再开片层——判据用 `_preset_row.visible`，别用 `_raise_btn.disabled`，
+面板刚建好时那个标志还是 false，会截到 `_legal` 为空的退化态）。
+顺带给 `_on_raise_pressed` 加了 `_can_size()` 卫语句。
+
+验收：`--import` 干净、GUT 72/72、11 场景冒烟全过、中英 × 1.0/1.15 四组截图
+档位与副行都不溢出。
