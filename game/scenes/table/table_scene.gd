@@ -353,17 +353,18 @@ func animate_hole_deal(cards_by_seat: Dictionary, hero_seat: int) -> float:
 				continue
 			var is_hero := seat == hero_seat
 			var final_card: PlayingCard = hero_cards[round_index] if is_hero else null
-			var flying_size := final_card.size if is_hero else Vector2(76, 106)
+			var flying_size := final_card.size if is_hero else Vector2(66, 92)
 			var flying := _spawn_flying_card("back", flying_size)
 			var start := MOTION_DECK_CENTER - flying_size / 2.0
 			var target: Vector2
 			if is_hero:
 				target = _motion_local_position(final_card)
 			else:
+				# 落点对准头像 tile 中心：牌背短暂盖头像可以，压住名牌不行（顶部重叠修复）
 				var seat_ui: SeatUI = seats[seat]
-				target = seat_ui.position + Vector2(
-					SeatUI.WIDTH / 2.0 - flying_size.x / 2.0,
-					SeatUI.AVATAR_SIZE * 0.48)
+				target = seat_ui.position + SeatUI.AVATAR_POS + Vector2(
+					SeatUI.AVATAR_SIZE / 2.0 - flying_size.x / 2.0,
+					SeatUI.AVATAR_SIZE / 2.0 - flying_size.y / 2.0)
 			var finish := _finish_card_arrival.bind(flying, final_card)
 			Motion.fly_arc(
 				flying, start, target, Motion.DEAL, step * Motion.DEAL_STAGGER,

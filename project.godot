@@ -41,7 +41,6 @@ enabled=PackedStringArray("res://addons/gut/plugin.cfg")
 [gui]
 
 theme/custom="res://game/ui/poker_theme.tres"
-theme/custom_font="res://assets/fonts/NotoSansSC.ttf"
 
 [input_devices]
 

@@ -118,7 +118,8 @@ func _build_opponent() -> void:
 	add_child(_bubble)
 
 	_build_dealer_badge(Vector2(WIDTH - 68, 2))
-	_build_status_badge(Vector2(0, 2))
+	# 徽章悬在头像 tile 正上方：原 (0,2) 会被头像盖住只露出边角（重叠修复）
+	_build_status_badge(Vector2((WIDTH - 150.0) / 2.0, -50))
 	_build_bet_pill(Vector2(0, -54), WIDTH)
 
 
