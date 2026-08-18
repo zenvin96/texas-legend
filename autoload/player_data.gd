@@ -43,6 +43,9 @@ var balance: int = 0
 var xp: int = 0
 var level: int = 1
 var nickname: String = ""
+## 上次离桌的会话摘要（大厅 Home 头部与「继续上局」卡片的数据源）：
+## {net, hands, table_id, ts}；从未打过牌为空字典
+var last_session: Dictionary = {}
 var stats: Dictionary = {}
 var unlocked_achievements: Dictionary = {}  # id -> unix 时间
 var owned_items: Array = []
@@ -352,6 +355,14 @@ func _bump_bucket(stat_key: String, bucket: String, delta: int) -> void:
 	d[bucket] = int(d.get(bucket, 0)) + delta
 
 
+## 离桌时由 TableController 调用；空手数的会话不覆盖上次有效记录
+func set_last_session(session: Dictionary) -> void:
+	if int(session.get("hands", 0)) <= 0 and not last_session.is_empty():
+		return
+	last_session = session
+	save_profile()
+
+
 ## —— 手牌历史（R-8.1/8.2）——
 
 
@@ -392,6 +403,7 @@ func save_profile() -> void:
 		"xp": xp,
 		"level": level,
 		"nickname": nickname,
+		"last_session": last_session,
 		"stats": stats,
 		"achievements": unlocked_achievements,
 		"owned_items": owned_items,
@@ -429,6 +441,7 @@ func _load_profile() -> void:
 	xp = int(data.get("xp", 0))
 	level = int(data.get("level", 1))
 	nickname = String(data.get("nickname", "Hero"))
+	last_session = data.get("last_session", {})
 	var loaded_stats: Dictionary = data.get("stats", {})
 	for key in loaded_stats:
 		stats[key] = loaded_stats[key]

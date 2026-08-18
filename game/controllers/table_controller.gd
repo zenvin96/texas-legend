@@ -573,10 +573,12 @@ func _post_hand_bookkeeping(summary: Dictionary) -> void:
 ## R-8.1：seed + 配置 + 动作序列即可完整重演一手
 func _build_history_record(summary: Dictionary) -> Dictionary:
 	var actions: Array = []
+	var street_actions: Array = []  # [street名, seat, action, bet_to, paid]，历史页逐街回溯用
 	var seat_config: Array = []
 	for e: Dictionary in engine.hand_events:
 		if e["type"] == GameEvents.ACTION_TAKEN:
 			actions.append([e["seat"], e["action"], e["bet_to"]])
+			street_actions.append([e["street"], e["seat"], e["action"], e["bet_to"], e["paid"]])
 		elif e["type"] == GameEvents.HAND_STARTED:
 			seat_config = e["seats"]
 	var hero_hole: Array = []
@@ -594,6 +596,7 @@ func _build_history_record(summary: Dictionary) -> Dictionary:
 		"actions": actions,
 		"hero_seat": hero_seat,
 		"hero_hole": hero_hole,
+		"street_actions": street_actions,
 		"net": summary["net"].get(str(hero_seat), 0),
 		"board": summary["board"],
 		"showdown": summary["showdown"],
@@ -752,6 +755,13 @@ func _leave_table() -> void:
 	# 时长含快照恢复前已进行的部分（prior_elapsed）
 	var duration := int(_session.get("prior_elapsed", 0)) \
 		+ (Time.get_ticks_msec() - int(_session["started_msec"])) / 1000
+	# 大厅 Home「欢迎回来 / 继续上局」的数据源
+	PlayerData.set_last_session({
+		"net": stack - int(_session["invested"]),
+		"hands": _session["hands"],
+		"table_id": engine.state.table_level_id,
+		"ts": int(Time.get_unix_time_from_system()),
+	})
 	SceneRouter.goto("session_summary", {
 		"net": stack - int(_session["invested"]),
 		"hands": _session["hands"],
