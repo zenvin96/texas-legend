@@ -494,3 +494,46 @@ static func modal(
 	overlay.add_child(panel)
 
 	return [overlay, panel]
+
+
+## —— 触摸滚动 ——
+
+
+## 让 ScrollContainer 在触摸屏上真的能「按着内容拖」。
+##
+## ScrollContainer 的 ScreenTouch/ScreenDrag 走的是 GUI 冒泡：事件先给指针下最上层
+## 控件，再逐级上浮，遇到 MOUSE_FILTER_STOP 就截断。而 PanelContainer / Button
+## 默认就是 STOP——大厅的卡片和「整行透明按钮」把手指按住的那一下全吃了，
+## 只有卡片之间的缝隙能拖动。
+##
+## 桌面上看不出来：滚轮事件有 force_pass_scroll_events 特权可以穿过 STOP，
+## 而且 1080×2340 下大厅内容还没超出视口；iOS 的安全区把视口压掉约 200px
+## 才第一次出现滚动余量，于是 bug 只在真机上现形。
+##
+## 修法是把内容子树里的 STOP 降级为 PASS：控件照样先收到自己的点击
+## （PASS = 我处理，也放行），事件继续上浮到 ScrollContainer。
+## 内容随时重建（刷新行列表、换筛选），所以挂在 sort_children 上每次重排补一遍。
+## 拖动判定阈值：超过它才算「在滚」，此前一律算点击。
+## 1080 基准 ÷ 390pt 屏宽 ≈ 2.77，28 ≈ 10pt，正是 iOS 的 tap slop。
+## 不能留默认的 0：0 意味着任何位移都立刻进入滚动态，ScrollContainer 会
+## propagate NOTIFICATION_SCROLL_BEGIN 取消子按钮的按压——手指按下时抖一像素，
+## 这一下点击就没了（实测 PASS+deadzone=0 微抖 10px 点击丢失）。
+const SCROLL_DEADZONE := 28
+
+
+static func enable_touch_scroll(scroll: ScrollContainer) -> void:
+	if scroll.has_meta("touch_scroll"):
+		return
+	scroll.set_meta("touch_scroll", true)
+	scroll.scroll_deadzone = SCROLL_DEADZONE
+	_pass_through_children(scroll)
+	scroll.sort_children.connect(_pass_through_children.bind(scroll))
+
+
+## 子树里 STOP → PASS；IGNORE 保持不动（纯装饰层本来就不该收事件）。
+static func _pass_through_children(node: Node) -> void:
+	for child in node.get_children():
+		var ctl := child as Control
+		if ctl != null and ctl.mouse_filter == Control.MOUSE_FILTER_STOP:
+			ctl.mouse_filter = Control.MOUSE_FILTER_PASS
+		_pass_through_children(child)

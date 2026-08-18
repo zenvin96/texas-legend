@@ -95,6 +95,7 @@ func _build_content() -> void:
 	_grid.add_theme_constant_override("h_separation", 24)
 	_grid.add_theme_constant_override("v_separation", 24)
 	scroll.add_child(_grid)
+	PokerStyle.enable_touch_scroll(scroll)
 
 
 func _build_bottom_nav() -> void:

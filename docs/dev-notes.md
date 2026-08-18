@@ -327,3 +327,49 @@ Call/Raise 也没有金额副行（Call 是「Call 190」单行，Raise 干脆�
 
 验收：`--import` 干净、GUT 72/72、11 场景冒烟全过、中英 × 1.0/1.15 四组截图
 档位与副行都不溢出。
+
+### D-13 iOS 大厅「按着卡片拖不动」（2026-08-18）
+
+**症状**：真机大厅往下滑没反应，桌面完全复现不出来。
+
+**根因两层**：
+
+1. **桌面根本没有滚动余量**。大厅内容高 1764，1080×2340 下滚动视口 1850 ——
+   内容比视口还矮，滚不动是正常的。iOS 的安全区把视口压掉约 200px（顶 130 + 底 76），
+   才第一次出现 ~120px 的滚动余量。所以这个 bug 只在真机现形。
+2. **事件被截断在半路**。`ScrollContainer` 的触摸拖动走 GUI 冒泡：事件先给指针下
+   最上层控件，再逐级上浮，遇到 `MOUSE_FILTER_STOP` 就停。而 `PanelContainer`
+   与 `Button` 默认就是 STOP —— 大厅的卡片、以及 `_row_tap` 叠在整行上的透明按钮，
+   把手指按下的那一下全吃了。实测只有卡片之间的缝隙能拖动
+   （缝隙滚 120，卡片/按钮上滚 0）。
+   桌面即使有余量也照样看不出来：滚轮事件有 `force_pass_scroll_events` 特权可以穿过 STOP，
+   只有触摸链路会被挡。
+
+**修法**：`PokerStyle.enable_touch_scroll(scroll)`，5 个 ScrollContainer 站点各调一次。
+
+- 把内容子树里的 STOP 降级为 `MOUSE_FILTER_PASS`：控件照样先收到自己的点击
+  （PASS = 我处理，也放行），事件继续上浮到 ScrollContainer。
+- 挂在 `sort_children` 上，行列表重建（刷新每日奖励、换筛选）后自动补扫。
+- **同时必须设 `scroll_deadzone`**。默认 0 意味着任何位移立刻进入滚动态，
+  ScrollContainer 会 propagate `NOTIFICATION_SCROLL_BEGIN` 取消子按钮的按压——
+  手指按下时抖一像素，这一下点击就没了。取 28（1080÷390pt≈2.77，28≈10pt，
+  正是 iOS 的 tap slop）。
+
+隔离场景实测矩阵（`tmp/probe_pass_click.gd`）：
+
+| 子树 filter | deadzone | 轻点 | 微抖 10px | 拖 120px |
+|---|---|---|---|---|
+| STOP（原状） | 0 | 点中 | **点丢** | **滚不动** |
+| PASS | 0 | 点中 | **点丢** | 滚 159 |
+| **PASS** | **28** | 点中 | 点中 | 滚 139，不误触发 |
+
+**探针**：`tmp/probe_lobby_scroll.gd`（真实大厅，按安全区收窄视口造出余量，
+逐起手点独立测量并打印命中链上每一级的 mouse_filter）、`tmp/probe_pass_click.gd`
+（裸场景跑上面那张矩阵）。两个坑记一下：① `Input.parse_input_event` 的坐标是
+窗口 px，要乘 `root.get_final_transform()`，忘了乘事件就落到视口外，四项全 0
+看着像「哪儿都拖不动」；② ScrollContainer 松手后有惯性衰减，连续测多项时
+上一项的余速会漏进下一项，每项之间要么等它停要么单独跑。
+
+**验收**：GUT 81/81（新增 `tests/unit/test_touch_scroll.gd` 4 条，摘掉 sort_children
+钩子会红）、8 页面冒烟全过。**真机上的点击手感仍需过一遍**——
+合成触摸事件在桌面上跑不出完整的 BaseButton 链路，测出来的点击结论来自隔离场景。

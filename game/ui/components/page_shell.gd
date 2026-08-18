@@ -91,6 +91,7 @@ func _build(
 	margin.add_theme_constant_override("margin_top", 8)
 	margin.add_theme_constant_override("margin_bottom", 40)
 	_scroll.add_child(margin)
+	PokerStyle.enable_touch_scroll(_scroll)
 
 	body = VBoxContainer.new()
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL

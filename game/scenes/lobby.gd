@@ -175,6 +175,7 @@ func _build_content() -> void:
 	content.custom_minimum_size = Vector2(CONTENT_W - SCROLLBAR_W, 0)
 	content.add_theme_constant_override("separation", 26)
 	scroll.add_child(content)
+	PokerStyle.enable_touch_scroll(scroll)
 
 	# 「继续上局」主卡：呢面绿渐变 + 金 22% 描边（mockup hero card）
 	var hero_panel := GoldPanel.new()

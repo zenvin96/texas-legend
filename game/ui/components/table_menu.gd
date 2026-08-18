@@ -220,6 +220,7 @@ func _build_sub_overlay() -> void:
 	_sub_body.custom_minimum_size = Vector2(870, 0)
 	_sub_body.add_theme_constant_override("separation", 14)
 	scroll.add_child(_sub_body)
+	PokerStyle.enable_touch_scroll(scroll)
 
 	var back := GoldButton.make(tr("common_close"), "ghost", UIScale.BODY)
 	back.custom_minimum_size = Vector2(0, 92)

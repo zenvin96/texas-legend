@@ -235,6 +235,7 @@ func _show_dialog(title_key: String, text_key: String) -> void:
 	text.custom_minimum_size = Vector2(820, 0)
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	scroll.add_child(text)
+	PokerStyle.enable_touch_scroll(scroll)
 
 	var close := GoldButton.make(tr("common_close"), "gold", UIScale.HEAD)
 	close.custom_minimum_size = Vector2(0, 112)
