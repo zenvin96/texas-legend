@@ -55,11 +55,14 @@ func _run() -> void:
 ## SceneTreeTimer 启动后无法取消；用短生命周期 Timer + 每帧检查，保证 skip_all()
 ## 能在下一帧打断「当前步骤」的等待，而不只是跳过后续步骤。
 func _wait_or_skip(seconds: float) -> void:
+	var tree := get_tree()
+	if tree == null:
+		return
 	var timer := Timer.new()
 	timer.one_shot = true
 	add_child(timer)
 	timer.start(seconds)
-	while timer.time_left > 0.0 and not _skip_requested:
-		await get_tree().process_frame
+	while timer.time_left > 0.0 and not _skip_requested and is_inside_tree():
+		await tree.process_frame
 	timer.stop()
 	timer.queue_free()
