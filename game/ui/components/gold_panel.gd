@@ -1,7 +1,7 @@
 class_name GoldPanel
 extends PanelContainer
-## 金色玻璃面板：大厅每日奖励、弹层、商品卡等统一容器。
-## variant: glass（半透明深底）/ emerald（翡翠绿实底）/ danger（珊瑚红描边）
+## 统一面板容器：大厅每日奖励、弹层、商品卡等。
+## variant: glass（平面深底 + 发丝边）/ emerald（呢面绿点染特性卡）/ danger（红色点染）
 
 @export_enum("glass", "emerald", "danger") var variant: String = "glass":
 	set(value):
@@ -32,10 +32,8 @@ func _apply() -> void:
 			box = PokerStyle.danger_panel(radius)
 		_:
 			box = PokerStyle.glass(radius)
-	# 用了金框贴图时，内容至少让开描线厚度，避免压在金线上
-	var inset := PokerSkin.FRAME_INSET if box is StyleBoxTexture else 0.0
-	box.content_margin_left = maxf(padding, inset)
-	box.content_margin_right = maxf(padding, inset)
-	box.content_margin_top = maxf(padding * 0.75, inset)
-	box.content_margin_bottom = maxf(padding * 0.75, inset)
+	box.content_margin_left = padding
+	box.content_margin_right = padding
+	box.content_margin_top = padding * 0.75
+	box.content_margin_bottom = padding * 0.75
 	add_theme_stylebox_override("panel", box)

@@ -1,161 +1,115 @@
 class_name PokerSkin
 extends RefCounted
-## 贴图皮肤层：assets/generated/ui/ 里有对应贴图就用 StyleBoxTexture / TextureRect，
-## 缺图则由 PokerStyle 回落到程序化的 StyleBoxFlat —— 素材可以一张一张补，不会出现半成品跑不起来。
-##
-## 素材几何（tools/gen_ui_assets.py 产出）：
-##   面板 128×128，九宫格边距 40，中心 48×48 均匀 → 可任意拉伸。
-##   按钮 320×112，九宫格边距 40，横向均匀但纵向自带渐变
-##   → 横向随便拉，纵向需接近 112；控件高度低于 84 会让上下边距(40+40)挤在一起，
-##     这类小控件请走 PokerStyle.apply_button_flat()。
-##   圆形图标按钮 112×112，整张缩放（不做九宫格）。
+## 基元皮肤层：图标 = 字形/emoji，筹码与头像环 = 程序绘制。
+## 设计稿（Claude Design mockup）本身就用文字字形当图标占位（Spec §10），
+## 这里按同一策略落地，不依赖任何图片资产；将来引入成品图标集时只需替换本层。
 
-const DIR := "res://assets/generated/ui/"
-## 图像模型产出的写实素材（头像 / 背景 / 桌型缩略图）
-const ART_DIR := "res://assets/generated/art/"
-
-## 九宫格边距（面板与按钮同为 40，见文件名 _m40 后缀）
-const PATCH_MARGIN := 40
-## 按钮贴图原高 112，横向均匀、纵向自带渐变；控件高度低于这个值时
-## 上下 40px 的九宫格边距会互相挤压，应改走 PokerStyle.apply_button_flat()
-const BUTTON_MIN_HEIGHT := 84.0
-## 金框描线画在贴图边缘往内约 12–18px；内容至少让开这么多，否则会压在金线上
-const FRAME_INSET := 22.0
-
-const PANEL_FILES := {
-	"glass": "panel_glass_128_m40.png",
-	"emerald": "panel_emerald_128_m40.png",
-	"danger": "panel_danger_128_m40.png",
-	"teal": "panel_teal_128_m40.png",
-	"frame": "frame_gold_128_m40.png",
+## 图标名 → 字形。保持与旧贴图同名，调用方不用动。
+const ICON_GLYPHS := {
+	"back": "‹",
+	"close": "✕",
+	"menu": "☰",
+	"home": "♠",
+	"tables": "♦",
+	"shop": "▦",
+	"profile": "◎",
+	"trophy": "♛",
+	"history": "≣",
+	"settings": "⚙",
+	"cards": "♣",
+	"chip": "●",
+	"lock": "🔒",
+	"check": "✓",
+	"plus": "＋",
+	"minus": "−",
+	"sound_on": "🔊",
+	"sound_off": "🔇",
+	"music": "♪",
+	"gift": "🎁",
+	"info": "ⓘ",
+	"warning": "⚠",
+	"refresh": "↻",
+	"play": "▶",
+	"pause": "‖",
+	"heart": "♥",
+	"diamond": "♦",
+	"club": "♣",
+	"spade": "♠",
 }
 
-## 有贴图的按钮变体；ghost/plain 之外的都在这里
-const BUTTON_VARIANTS := ["gold", "green", "ghost", "danger", "teal"]
 
-static var _cache: Dictionary = {}
-
-
-static func texture(file: String) -> Texture2D:
-	if _cache.has(file):
-		return _cache[file]
-	var path: String = DIR + file
-	var tex: Texture2D = null
-	if ResourceLoader.exists(path):
-		tex = load(path)
-	_cache[file] = tex
-	return tex
-
-
-## —— 九宫格 ——
-
-
-static func _patch(tex: Texture2D, margin: int) -> StyleBoxTexture:
-	var sb := StyleBoxTexture.new()
-	sb.texture = tex
-	sb.texture_margin_left = margin
-	sb.texture_margin_right = margin
-	sb.texture_margin_top = margin
-	sb.texture_margin_bottom = margin
-	return sb
-
-
-## 面板九宫格；缺图返回 null，调用方回落到 StyleBoxFlat。
-static func panel_box(variant: String) -> StyleBoxTexture:
-	var file: String = String(PANEL_FILES.get(variant, ""))
-	if file == "":
-		return null
-	var tex := texture(file)
-	if tex == null:
-		return null
-	return _patch(tex, PATCH_MARGIN)
-
-
-## 按钮九宫格；plain（纯热区）与缺图都返回 null。
-static func button_box(variant: String, state: String) -> StyleBoxTexture:
-	if not variant in BUTTON_VARIANTS:
-		return null
-	var tex := texture("button_%s_%s_320x112_m40.png" % [variant, state])
-	if tex == null:
-		return null
-	var sb := _patch(tex, PATCH_MARGIN)
-	# 内容边距不跟随 40px 的九宫格边距，否则按钮最小高度会被撑到 110 以上
-	sb.content_margin_left = 26
-	sb.content_margin_right = 26
-	sb.content_margin_top = 10
-	sb.content_margin_bottom = 10
-	return sb
-
-
-## 圆形图标按钮：整张缩放，不切九宫格（切了圆就破了）。
-static func icon_button_box(variant: String, state: String) -> StyleBoxTexture:
-	var tex := texture("icon_button_%s_%s_112.png" % [variant, state])
-	if tex == null:
-		return null
-	var sb := StyleBoxTexture.new()
-	sb.texture = tex
-	return sb
-
-
-## —— 图标 / 纹饰 ——
-
-
-## 线稿图标，96×96 金色（部分带 _active 青绿版）。
-static func icon(name: String, active: bool = false) -> Texture2D:
+## 字形图标：默认哑光灰，active 转金（mockup 导航活跃态）；「✓」的活跃态用薄荷绿。
+static func icon_rect(name: String, box: float, active: bool = false) -> Control:
+	var label := Label.new()
+	label.text = String(ICON_GLYPHS.get(name, "◆"))
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.custom_minimum_size = Vector2(box, box)
+	label.add_theme_font_size_override("font_size", int(box * 0.74))
+	var color := Palette.TEXT_MUTE
 	if active:
-		var hot := texture("icon_%s_active_96.png" % name)
-		if hot != null:
-			return hot
-	return texture("icon_%s_gold_96.png" % name)
+		color = Palette.MINT if name == "check" else Palette.GOLD
+	label.add_theme_color_override("font_color", color)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return label
 
 
-static func ornament(name: String) -> Texture2D:
-	return texture("ornament_%s.png" % name)
+## 纹饰分发（旧贴图名保持不变）：筹码 → 程序绘制圆盘；头像环 → 发丝细环；
+## 其余（如标题分隔）返回透明占位，由 PokerStyle.ornament 的绘制分支兜底。
+static func ornament_rect(name: String, box_size: Vector2) -> Control:
+	if name.begins_with("poker_chip"):
+		return chip_rect(box_size)
+	if name.begins_with("avatar_ring"):
+		return ring_rect(box_size)
+	var spacer := Control.new()
+	spacer.custom_minimum_size = box_size
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return spacer
 
 
-## —— 写实素材 ——
+## 金色筹码圆盘：深金描边 + 虚线沿（Spec §10「dashed rim edge」）。
+static func chip_rect(box_size: Vector2, color: Color = Palette.GOLD) -> Control:
+	var chip := ChipDot.new()
+	chip.color = color
+	chip.custom_minimum_size = box_size
+	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return chip
 
 
-static func art(file: String) -> Texture2D:
-	var key := "art/" + file
-	if _cache.has(key):
-		return _cache[key]
-	var path: String = ART_DIR + file
-	var tex: Texture2D = null
-	if ResourceLoader.exists(path):
-		tex = load(path)
-	_cache[key] = tex
-	return tex
+## 装饰细环：透明底 + 白色发丝圆框（代替旧的雕花头像环贴图）。
+static func ring_rect(box_size: Vector2) -> Control:
+	var ring := Panel.new()
+	ring.custom_minimum_size = box_size
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0, 0, 0, 0)
+	sb.border_color = Palette.hairline(0.22)
+	sb.set_border_width_all(Palette.HAIRLINE_W)
+	sb.set_corner_radius_all(int(minf(box_size.x, box_size.y) / 2.0))
+	sb.anti_aliasing = true
+	ring.add_theme_stylebox_override("panel", sb)
+	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return ring
 
 
-## 玩家头像：item_id 形如 avatar_01（见 data/shop.json）；缺图返回 null，调用方回落 emoji。
-static func avatar(item_id: String) -> Texture2D:
-	if not item_id.begins_with("avatar_"):
-		return null
-	return art("%s.png" % item_id)
+class ChipDot:
+	extends Control
 
+	var color := Palette.GOLD
 
-## 桌型缩略图：table_id 形如 rookie / beginner / …
-static func table_thumb(table_id: String) -> Texture2D:
-	return art("table_thumb_%s.png" % table_id)
+	func _ready() -> void:
+		resized.connect(queue_redraw)
 
-
-## 直接产出一个不吃鼠标事件的图标 TextureRect，摆在按钮/容器里用。
-static func icon_rect(name: String, box: float, active: bool = false) -> TextureRect:
-	var rect := TextureRect.new()
-	rect.texture = icon(name, active)
-	rect.custom_minimum_size = Vector2(box, box)
-	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return rect
-
-
-static func ornament_rect(name: String, box_size: Vector2) -> TextureRect:
-	var rect := TextureRect.new()
-	rect.texture = ornament(name)
-	rect.custom_minimum_size = box_size
-	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return rect
+	func _draw() -> void:
+		var side := minf(size.x, size.y)
+		if side <= 0.0:
+			side = minf(custom_minimum_size.x, custom_minimum_size.y)
+		var radius := side / 2.0
+		var center := size / 2.0
+		draw_circle(center, radius, Palette.GOLD_LO)
+		draw_circle(center, radius * 0.84, color)
+		# 8 段虚线沿
+		var tick_w := maxf(radius * 0.16, 2.0)
+		for i in 8:
+			var start := TAU * float(i) / 8.0
+			draw_arc(center, radius * 0.92, start, start + TAU / 20.0, 6,
+				Color(1, 1, 1, 0.5), tick_w, true)

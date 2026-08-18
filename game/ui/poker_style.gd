@@ -1,173 +1,198 @@
 class_name PokerStyle
 extends RefCounted
-## 视觉规范中枢（翡翠绿 / 香槟金 / 象牙白）。
-## 所有页面与组件的圆角、描边、玻璃面板、按钮变体都从这里取，避免各场景重复写样式。
-## 与 poker_theme.tres 配套：主题负责「未特化控件」的默认外观，本类负责「特化控件」。
+## 视觉规范中枢（Claude Design mockup / Handoff Spec 落地版）。
+## 设计语言：近黑蓝页面底 + 平面 #111823 面板 + 白色发丝边框；
+## 金色只留给主 CTA、底池与金额，薄荷绿表示「我方/正向/进行中」，红色只用于危险。
+## 颜色与几何令牌一律来自 Palette；本类负责把令牌组装成 StyleBox 与常用控件。
 
-## —— 调色板 ——
-const BG_DEEP := Color("#0d1414")  ## 页面底色
-const BG_PANEL := Color("#101a17")  ## 面板底色
-const EMERALD := Color("#174c38")  ## 翡翠绿
-const EMERALD_DEEP := Color("#0d2c21")
-const EMERALD_LIGHT := Color("#1e6448")
-const GOLD := Color("#b7924a")  ## 香槟金
-const GOLD_BRIGHT := Color("#e3c481")
-const GOLD_DIM := Color("#6f5a30")
-const IVORY := Color("#f3ece0")  ## 象牙白文字
-const IVORY_DIM := Color("#a9b4ae")
-const TEAL := Color("#3fd7a6")  ## 激活态青绿
-const CORAL := Color("#e2624c")  ## 危险操作珊瑚红
-const CORAL_DIM := Color("#8a3b30")
+## —— 调色板别名（历史名保留，60+ 调用点不动；新代码请直接用 Palette）——
+const BG_DEEP := Palette.BG_SCREEN
+const BG_PANEL := Palette.PANEL
+const EMERALD := Palette.FELT_HI
+const EMERALD_DEEP := Palette.FELT_LO
+const GOLD := Palette.GOLD
+const GOLD_BRIGHT := Palette.GOLD_TEXT
+const GOLD_DIM := Palette.GOLD_LO
+const IVORY := Palette.TEXT
+const IVORY_DIM := Palette.TEXT_MUTE
+const TEAL := Palette.MINT
+const CORAL := Palette.DANGER
+const CORAL_TEXT := Palette.DANGER_TEXT
+const INK := Palette.INK
 const SHADOW := Color(0, 0, 0, 0.5)
 
-## —— 尺寸基准（1080×2340 设计坐标）——
-const RADIUS_CARD := 26
-const RADIUS_PANEL := 30
+## —— 尺寸基准（1080×2340 画布；Spec §3）——
+const RADIUS_CARD := Palette.RADIUS_ROW
+const RADIUS_PANEL := Palette.RADIUS_FEATURE
 const RADIUS_PILL := 999
-const BORDER := 2
+const BORDER := Palette.HAIRLINE_W
 
 
-## 玻璃质感面板：优先用九宫格金框贴图，缺图回落到程序化的深底 + 金描边 + 投影。
+## 标准面板：平面深蓝底 + 白色发丝边。没有金边、没有玻璃感——金边只属于 CTA 与底池。
 static func glass(
 	radius: int = RADIUS_CARD,
-	border_color: Color = GOLD,
+	border_color: Color = Color(1, 1, 1, 0.08),
 	border_width: int = BORDER,
-	bg: Color = Color(BG_PANEL, 0.86)
+	bg: Color = Color(Palette.PANEL, 0.97)
 ) -> StyleBox:
-	var skinned := PokerSkin.panel_box("glass")
-	if skinned != null and border_color == GOLD and bg == Color(BG_PANEL, 0.86):
-		return skinned
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg
 	sb.border_color = border_color
 	sb.set_border_width_all(border_width)
 	sb.set_corner_radius_all(radius)
-	sb.shadow_color = SHADOW
-	sb.shadow_size = 8
-	sb.shadow_offset = Vector2(0, 4)
+	sb.border_blend = true  # 发丝边向底色过渡，比硬边柔和
 	sb.anti_aliasing = true
 	return sb
 
 
-## 翡翠绿实底面板（牌桌卡片、商品卡等）。
+## 内嵌面（去线框感的关键件）：卡片内部的次级容器一律用它——只点染不描边，
+## 让「边框」成为 section 级的专属语言，界面才有 surface 层级。
+static func inset(radius: int = Palette.RADIUS_CHIP, bg: Color = Color(1, 1, 1, 0.045)) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.set_corner_radius_all(radius)
+	sb.anti_aliasing = true
+	return sb
+
+
+## 强调面板（原「翡翠面板」）：mockup featured card 的绿→深蓝渐变 + 金 22% 描边。
 static func emerald_panel(radius: int = RADIUS_CARD, border_color: Color = GOLD) -> StyleBox:
-	var skinned := PokerSkin.panel_box("emerald")
-	if skinned != null and border_color == GOLD:
-		return skinned
-	return glass(radius, border_color, BORDER, Color(EMERALD_DEEP, 0.92))
+	return GradientStyleBox.make(
+		Color("#16513F"), Color("#101821"), 205.0, radius,
+		Color(border_color, 0.22), BORDER)
 
 
-## 珊瑚红危险面板（锁定桌型、破产提示）。
+## 危险面板（锁定桌型、破产提示）：红色 10% 点染 + 红色 32% 描边。
 static func danger_panel(radius: int = RADIUS_CARD) -> StyleBox:
-	var skinned := PokerSkin.panel_box("danger")
-	if skinned != null:
-		return skinned
-	return glass(radius, CORAL, BORDER, Color("#1e1210").lerp(BG_PANEL, 0.5))
+	return glass(radius, Color(Palette.DANGER, 0.32), BORDER,
+		Palette.PANEL.lerp(Palette.DANGER, 0.10))
 
 
 ## 纯装饰用的细分隔线样式。
-static func divider(color: Color = Color(GOLD, 0.35)) -> StyleBoxFlat:
+static func divider(color: Color = Palette.hairline(0.10)) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = color
 	sb.set_corner_radius_all(2)
 	return sb
 
 
-## —— 按钮变体 ——
-## gold   香槟金主行动（大厅「开始游戏」、加注）
-## green  翡翠绿次行动（跟注、购买）
-## ghost  透明描边（取消、关闭、页签未选中）
-## danger 珊瑚红危险操作（弃牌、退出牌局）
-## teal   青绿激活态（页签选中、已装备）
-## plain  弱化的扁平按钮（底部导航）
-## 按钮样式：优先九宫格贴图（金属渐变/高光/内阴影都在图里），缺图回落到纯色。
+## —— 按钮变体（mockup 行动区三键的语言）——
+## gold   金色主行动（唯一的实底金；字用深墨）
+## green  中性面（跟注/过牌/购买：白 6% 底 + 白 14% 边）
+## ghost  更弱的中性面（取消、未选中页签）
+## danger 红色 ghost（弃牌：红 10% 底 + 红 32% 边 + 红字）
+## teal   薄荷激活态（选中页签、已装备、预选中）
+## plain  纯热区
 static func button_box(variant: String, state: String) -> StyleBox:
-	var skinned := PokerSkin.button_box(variant, state)
-	if skinned != null:
-		return skinned
 	return button_box_flat(variant, state)
 
 
-static func button_box_flat(variant: String, state: String) -> StyleBoxFlat:
-	var bg := Color(EMERALD, 0.9)
-	var border := GOLD
-	var radius := 18
+static func button_box_flat(variant: String, state: String) -> StyleBox:
+	# 金色主行动是唯一的渐变按钮（mockup：160deg #E3B23C→#B98A1E + 白 18% 边）
+	if variant == "gold":
+		return _gold_gradient_box(state)
+	var bg := Palette.hairline(0.06)
+	var border := Palette.hairline(0.14)
+	var radius := Palette.RADIUS_BUTTON
 	match variant:
-		"gold":
-			# 与九宫格贴图的浅香槟底一致，深墨字在两条路径上都够对比
-			bg = Color("#c9a761")
-			border = GOLD_BRIGHT
 		"green":
-			bg = Color(EMERALD, 0.95)
-			border = GOLD
+			pass  # 中性面就是默认值
 		"ghost":
-			bg = Color(BG_PANEL, 0.6)
-			border = Color(GOLD, 0.55)
+			bg = Palette.hairline(0.05)
+			border = Palette.hairline(0.12)
 		"danger":
-			bg = Color("#3a1a17")
-			border = CORAL
+			bg = Color(Palette.DANGER, 0.10)
+			border = Color(Palette.DANGER, 0.32)
 		"teal":
-			bg = Color("#123c30")
-			border = TEAL
+			bg = Color(Palette.MINT, 0.12)
+			border = Color(Palette.MINT, 0.35)
 		"plain":
 			bg = Color(0, 0, 0, 0)
 			border = Color(0, 0, 0, 0)
-			radius = 14
+			radius = Palette.RADIUS_CHIP
 	match state:
 		"hover":
-			bg = bg.lightened(0.12)
-			border = border.lightened(0.2)
+			bg = Color(bg.lightened(0.10), minf(bg.a + 0.05, 1.0))
+			border = Color(border, minf(border.a + 0.10, 1.0))
 		"pressed":
-			bg = bg.darkened(0.18)
+			bg = Color(bg.darkened(0.18), bg.a)
 		"disabled":
-			bg = Color(bg.darkened(0.45), bg.a * 0.6)
-			border = Color(border, 0.28)
+			bg = Color(bg.darkened(0.30), bg.a * 0.5)
+			border = Color(border, border.a * 0.4)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg
 	sb.border_color = border
 	sb.set_border_width_all(0 if variant == "plain" else BORDER)
 	sb.set_corner_radius_all(radius)
 	sb.anti_aliasing = true
-	if variant != "plain" and state != "disabled":
-		sb.shadow_color = SHADOW
-		sb.shadow_size = 6
-		sb.shadow_offset = Vector2(0, 3)
 	return sb
+
+
+static func _gold_gradient_box(state: String) -> GradientStyleBox:
+	var from := Palette.GOLD
+	var to := Palette.GOLD_LO
+	var border := Palette.hairline(0.18)
+	match state:
+		"hover":
+			from = from.lightened(0.08)
+			to = to.lightened(0.08)
+			border = Palette.hairline(0.30)
+		"pressed":
+			from = from.darkened(0.10)
+			to = to.darkened(0.10)
+		"disabled":
+			from = Color(from.darkened(0.42), 0.6)
+			to = Color(to.darkened(0.42), 0.6)
+			border = Palette.hairline(0.06)
+	var sb := GradientStyleBox.make(from, to, 160.0, Palette.RADIUS_BUTTON, border, BORDER)
+	sb.set_content_margin_all(0)
+	sb.content_margin_left = 20
+	sb.content_margin_right = 20
+	sb.content_margin_top = 10
+	sb.content_margin_bottom = 10
+	return sb
+
+
+## 头像面：mockup 的板岩渐变圆角方块；英雄用金渐变（145deg），行动中转薄荷描边。
+static func avatar_box(size: float, active: bool = false, gold: bool = false) -> GradientStyleBox:
+	var from := Color("#E3B23C") if gold else Color("#9FB3C6")
+	var to := Color("#8A6A18") if gold else Color("#5D7386")
+	var border := Palette.MINT if active else Palette.hairline(0.22)
+	return GradientStyleBox.make(
+		from, to, 145.0, size * 0.35, border, 5.0 if active else float(BORDER))
 
 
 static func button_font_color(variant: String) -> Color:
 	match variant:
 		"gold":
-			# 香槟金按钮是浅色底：金字压金底几乎读不出来，主行动必须用深墨色
-			return BG_DEEP
+			# 金底上只能压深墨字，金字压金底读不出来
+			return INK
 		"danger":
-			return CORAL
+			return Palette.DANGER_TEXT
 		"teal":
-			return TEAL
+			return Palette.MINT
 		_:
-			return IVORY
+			return Palette.TEXT
 
 
 ## 把某个变体套到普通 Button 上（组件与场景共用入口）。
 static func apply_button(btn: Button, variant: String = "green") -> void:
-	_apply_button_boxes(btn, variant, true)
+	_apply_button_boxes(btn, variant)
 
 
-## 高度不足 PokerSkin.BUTTON_MIN_HEIGHT 的小控件走这个，避免九宫格上下边距互相挤压。
+## 与 apply_button 等价（贴图皮肤时代的低高度分支，保留名字以兼容调用点）。
 static func apply_button_flat(btn: Button, variant: String = "green") -> void:
-	_apply_button_boxes(btn, variant, false)
+	_apply_button_boxes(btn, variant)
 
 
-static func _apply_button_boxes(btn: Button, variant: String, skinned: bool) -> void:
+static func _apply_button_boxes(btn: Button, variant: String) -> void:
 	for state: String in ["normal", "hover", "pressed", "disabled", "focus"]:
 		var box_state: String = "hover" if state == "focus" else state
-		var box: StyleBox = button_box(variant, box_state) if skinned \
-			else button_box_flat(variant, box_state)
-		btn.add_theme_stylebox_override(state, box)
+		btn.add_theme_stylebox_override(state, button_box_flat(variant, box_state))
 	_apply_button_font_colors(btn, variant)
 
 
-## 各态字色：深墨字不能靠「提亮」做悬停，禁用态也要换一档亮色才不糊。
+## 各态字色：深墨字不能靠「提亮」做悬停，禁用态也要换一档才不糊。
 static func _apply_button_font_colors(btn: Button, variant: String) -> void:
 	var fc := button_font_color(variant)
 	var dark := fc.get_luminance() < 0.35
@@ -177,37 +202,32 @@ static func _apply_button_font_colors(btn: Button, variant: String) -> void:
 	btn.add_theme_color_override("font_pressed_color", fc.darkened(0.1))
 	btn.add_theme_color_override("font_focus_color", fc)
 	# 禁用态保留变体色（「已装备」「等级锁定」仍需可读）；
-	# 金色按钮禁用后贴图转暗，深墨字会糊进去，退回暗金。
+	# 金色按钮禁用后底色转暗，深墨字会糊进去，退回暗金。
 	btn.add_theme_color_override(
 		"font_disabled_color", Color(GOLD_DIM, 0.95) if variant == "gold" else Color(fc, 0.6))
 
 
-## 圆形图标按钮（返回 / 表情 / 菜单 / 关闭）：整张圆形贴图缩放，不切九宫格。
+## 圆形/圆角图标按钮（返回 / 表情 / 菜单 / 关闭）：mockup 的白 6% 圆角块。
 static func apply_icon_button(btn: Button, diameter: float, variant: String = "ghost") -> void:
 	btn.custom_minimum_size = Vector2(diameter, diameter)
-	# 容器默认会把子控件拉满，圆形按钮被拉成椭圆；这里锁死为居中不拉伸
+	# 容器默认会把子控件拉满，这里锁死为居中不拉伸
 	btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var textured := true
-	for state: String in ["normal", "hover", "pressed", "disabled", "focus"]:
-		var box_state: String = "hover" if state == "focus" else state
-		var box := PokerSkin.icon_button_box(variant, box_state)
-		if box == null:
-			textured = false
-			break
-		btn.add_theme_stylebox_override(state, box)
-	if not textured:
-		apply_button_flat(btn, variant)
-		for state in ["normal", "hover", "pressed", "disabled", "focus"]:
-			var sb: StyleBoxFlat = btn.get_theme_stylebox(state)
-			sb.set_corner_radius_all(int(diameter / 2.0))
+	apply_button(btn, variant)
+	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
+		var sb := btn.get_theme_stylebox(state)
+		# mockup 顶栏按钮是 12px 设计圆角的方圆块，不是正圆
+		if sb is StyleBoxFlat:
+			(sb as StyleBoxFlat).set_corner_radius_all(int(diameter * 0.33))
+		elif sb is GradientStyleBox:
+			(sb as GradientStyleBox).corner_radius = diameter * 0.33
 	_apply_button_font_colors(btn, variant)
 
 
 ## —— 开关 ——
 ## CheckBox / CheckButton 的勾选与滑块图标来自 Godot 默认主题（16px 量级），
 ## 在 1080 宽的设计坐标里换算到手机上只有 5~6pt，根本看不出开/关。
-## 所以项目内所有布尔开关都走下面两个用自家按钮皮肤画的控件。
+## 所以项目内所有布尔开关都走下面两个用按钮变体画的控件。
 
 
 ## 右侧 ON/OFF 开关（设置页、牌桌菜单的「音效 / 振动」等）。
@@ -216,7 +236,7 @@ static func toggle_button(value: bool, on_toggle: Callable, width: float = 170.0
 
 
 ## 自带文案的开关（买入弹窗「自动补码」、行动面板的预选动作）：
-## 选中转青绿实底，未选中是描边，状态一眼可辨。
+## 选中转薄荷激活态，未选中是描边，状态一眼可辨。
 static func toggle_chip(text: String, value: bool, on_toggle: Callable) -> Button:
 	return _make_toggle(text, text, value, on_toggle, Vector2(0, 88))
 
@@ -254,8 +274,9 @@ static func _style_toggle(btn: Button) -> void:
 	btn.add_theme_font_size_override("font_size", UIScale.s(UIScale.LABEL))
 
 
-## 标题文字（金色 + 字距），设计稿里的主标题/弹层标题统一走这里。
-static func title_label(text: String, size: int, color: Color = GOLD_BRIGHT) -> Label:
+## 标题文字：mockup 的标题是白色 SemiBold，金色只留给金额——默认色改为主文字色。
+## 无模糊的硬偏移阴影是「游戏默认 UI」感的来源之一，只给品牌大字保留。
+static func title_label(text: String, size: int, color: Color = IVORY) -> Label:
 	var lbl := Label.new()
 	lbl.text = text
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -264,9 +285,20 @@ static func title_label(text: String, size: int, color: Color = GOLD_BRIGHT) -> 
 		else PokerType.title())
 	lbl.add_theme_font_size_override("font_size", UIScale.s(size))
 	lbl.add_theme_color_override("font_color", color)
-	lbl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.65))
-	lbl.add_theme_constant_override("shadow_offset_y", 3)
-	lbl.add_theme_constant_override("shadow_outline_size", 2)
+	if size >= UIScale.DISPLAY:
+		lbl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.5))
+		lbl.add_theme_constant_override("shadow_offset_y", 3)
+	return lbl
+
+
+## 大写小标签（mockup overline：9px + .1em 字距 + 弱色），配大数值/金额用。
+static func overline_label(text: String, color: Color = Palette.TEXT_MUTE) -> Label:
+	var lbl := Label.new()
+	lbl.text = text
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_override("font", PokerType.overline())
+	lbl.add_theme_font_size_override("font_size", UIScale.s(UIScale.OVERLINE))
+	lbl.add_theme_color_override("font_color", color)
 	return lbl
 
 
@@ -286,17 +318,8 @@ static func body_label(
 	return lbl
 
 
-## 一条居中的金色菱形分隔（设计稿标题下方那条）。
+## 居中分隔纹饰：两段白色发丝线夹一枚金色菱形（mockup 的 overline 语言）。
 static func ornament(width: float) -> Control:
-	var art := PokerSkin.ornament("title_divider_512x40")
-	if art != null:
-		var rect := TextureRect.new()
-		rect.texture = art
-		rect.custom_minimum_size = Vector2(width, 34)
-		rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		return rect
 	var wrap := HBoxContainer.new()
 	wrap.custom_minimum_size = Vector2(width, 20)
 	wrap.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -318,11 +341,12 @@ static func ornament(width: float) -> Control:
 	return wrap
 
 
-## 全屏背景图：底色 + 图片，永不拦截点击（大厅 / 商店共用）。
-static func background_layer(parent: Control, texture: Texture2D, scrim: float = 0.0) -> void:
+## 全屏背景：深底色 + 顶部径向微光（mockup 的 radial-gradient 页面底），永不拦截点击。
+## texture 参数保留兼容旧调用（现在全部传 null，走程序化背景）。
+static func background_layer(parent: Control, texture: Texture2D = null, scrim: float = 0.0) -> void:
 	var bg := ColorRect.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.color = BG_DEEP
+	bg.color = Palette.BG_SCREEN
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(bg)
 	if texture != null:
@@ -333,10 +357,32 @@ static func background_layer(parent: Control, texture: Texture2D, scrim: float =
 		tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		parent.add_child(tex)
+	else:
+		var glow := TextureRect.new()
+		var glow_tex := GradientTexture2D.new()
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.6, 1.0])
+		g.colors = PackedColorArray([
+			Color("#121A26"), Color(Palette.BG_SCREEN, 0.0), Color(Palette.BG_SCREEN, 0.0)])
+		glow_tex.gradient = g
+		glow_tex.fill = GradientTexture2D.FILL_RADIAL
+		glow_tex.fill_from = Vector2(0.5, 0.0)
+		glow_tex.fill_to = Vector2(0.5, 0.85)
+		glow_tex.width = 512
+		glow_tex.height = 512
+		glow.texture = glow_tex
+		glow.anchor_left = 0.0
+		glow.anchor_right = 1.0
+		glow.anchor_top = 0.0
+		glow.anchor_bottom = 0.42
+		glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		glow.stretch_mode = TextureRect.STRETCH_SCALE
+		glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		parent.add_child(glow)
 	if scrim > 0.0:
 		var dim := ColorRect.new()
 		dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-		dim.color = Color(BG_DEEP, scrim)
+		dim.color = Color(Palette.BG_DEEP, scrim)
 		dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		parent.add_child(dim)
 
@@ -354,7 +400,7 @@ static func safe_top() -> float:
 	return float(safe.position.y) * (2340.0 / float(win_size.y))
 
 
-## 模态弹层外壳：压黑遮罩 + 吞点击的 blocker + 居中金色玻璃面板。
+## 模态弹层外壳：压黑遮罩 + 吞点击的 blocker + 居中面板。
 ## dismissible=true 时点遮罩直接销毁整层；on_dismiss 用于「只隐藏不销毁」的常驻弹层。
 ## 两者都不给 = 只挡点击不关闭（用于必须做选择的弹窗，如破产补码）。
 ## 返回 [overlay, panel]，调用方 free overlay 即整层消失。

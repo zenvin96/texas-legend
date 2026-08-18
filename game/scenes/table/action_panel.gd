@@ -5,6 +5,10 @@ extends Control
 
 signal action_chosen(action: Dictionary)
 
+const Motion := preload("res://game/ui/poker_motion.gd")
+## 加注面板收起时的落位；打开动画从这里下方 60px 滑入（Spec §9 sizing panel 180ms）
+const RAISE_PANEL_POS := Vector2(545, -750)
+
 var _legal: Dictionary = {}
 var _bb := 100
 var _pot := 0
@@ -30,8 +34,9 @@ var _pre_check: Button
 func _ready() -> void:
 	custom_minimum_size = Vector2(1040, 420)
 	var buttons := HBoxContainer.new()
-	buttons.position = Vector2(10, 300)
-	buttons.size = Vector2(1020, 110)
+	# 三键 58px 设计高（Spec §3：永不缩小），行上移给高度让位
+	buttons.position = Vector2(10, 240)
+	buttons.size = Vector2(1020, Palette.ACTION_BUTTON_H)
 	buttons.add_theme_constant_override("separation", 14)
 	add_child(buttons)
 
@@ -42,6 +47,8 @@ func _ready() -> void:
 	_check_call_btn.pressed.connect(_on_check_call)
 	buttons.add_child(_check_call_btn)
 	_raise_btn = _make_button(tr("table_action_raise"), "gold")
+	# 主行动比另外两键宽一档（Spec §6 ButtonRow stretch_ratio 1.15）
+	_raise_btn.size_flags_stretch_ratio = 1.15
 	_raise_btn.pressed.connect(_on_open_raise_panel)
 	buttons.add_child(_raise_btn)
 
@@ -58,14 +65,15 @@ func _ready() -> void:
 
 func _make_button(text: String, variant: String) -> Button:
 	var b := GoldButton.make(text, variant, UIScale.HEAD)
-	b.custom_minimum_size = Vector2(320, 104)  # ≥44pt 触控目标（R-7.2.3）
+	# 58px 设计高 ≈ 11mm 实体高，压过 44pt 底线还带误触余量（Spec §3）
+	b.custom_minimum_size = Vector2(320, Palette.ACTION_BUTTON_H)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return b
 
 
 func _build_raise_panel() -> void:
 	_raise_panel = PanelContainer.new()
-	_raise_panel.position = Vector2(545, -690)
+	_raise_panel.position = RAISE_PANEL_POS
 	_raise_panel.size = Vector2(490, 990)
 	add_child(_raise_panel)
 	var vbox := VBoxContainer.new()
@@ -96,7 +104,7 @@ func _build_raise_panel() -> void:
 		["table_raise_allin", "allin"],
 	]:
 		var b := GoldButton.make(tr(entry[0]), "ghost", UIScale.LABEL)
-		b.custom_minimum_size = Vector2(210, 88)
+		b.custom_minimum_size = Vector2(210, Palette.PRESET_BUTTON_H)  # 42px 设计高（Spec §3）
 		b.pressed.connect(_on_quick.bind(entry[1]))
 		quick.add_child(b)
 
@@ -111,7 +119,7 @@ func _build_raise_panel() -> void:
 	minus.pressed.connect(_on_step.bind(-1))
 	slider_row.add_child(minus)
 	_slider = VSlider.new()
-	_slider.custom_minimum_size = Vector2(80, 300)
+	_slider.custom_minimum_size = Vector2(80, 260)
 	_slider.value_changed.connect(_on_slider_changed)
 	slider_row.add_child(_slider)
 	var plus := GoldButton.make("＋", "ghost", UIScale.HEAD)
@@ -309,6 +317,22 @@ func _on_open_raise_panel() -> void:
 	var default_v: int = clampi(_pot, min_v, max_v)
 	_slider.value = default_v
 	_update_amount_display(int(_slider.value))
+	_animate_raise_panel_open()
+
+
+## 上滑 + 淡入（Spec §9 sizing panel open：180ms QUAD/EASE_OUT）
+func _animate_raise_panel_open() -> void:
+	if Motion.is_instant():
+		_raise_panel.position = RAISE_PANEL_POS
+		_raise_panel.modulate.a = 1.0
+		return
+	_raise_panel.position = RAISE_PANEL_POS + Vector2(0, 60)
+	_raise_panel.modulate.a = 0.0
+	var tween := _raise_panel.create_tween().set_parallel(true)
+	tween.tween_property(
+		_raise_panel, "position", RAISE_PANEL_POS, Motion.scaled(Motion.PANEL_OPEN)) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(_raise_panel, "modulate:a", 1.0, Motion.scaled(Motion.PANEL_OPEN))
 
 
 func _min_amount() -> int:

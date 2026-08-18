@@ -3,15 +3,14 @@ extends Control
 ## 头像/卡背/桌布走 拥有→装备 状态机（PlayerData.owns/equip_item/can_buy/buy_item）；
 ## 表情为单次消耗道具，实际购买发生在牌桌内（table_controller._throw_emote），
 ## 本页只作展示目录，不提供购买入口。
-## 视觉：与大厅同一张背景 + 更重的压暗，页签/卡片/按钮统一走 PokerStyle 与组件。
-
-const BACKGROUND := preload("res://assets/generated/art/lobby_background.png")
-const CARD_BACK_TEXTURE := preload("res://assets/generated/poker-card-back-emerald.png")
+## 视觉：与大厅同一套程序化深底，页签/卡片/按钮统一走 PokerStyle 与组件。
 
 const TYPE_ORDER: Array[String] = ["avatar", "card_back", "table_theme", "emote"]
 const TAB_LABEL_KEYS: Array[String] = ["shop_avatars", "shop_card_backs", "shop_themes", "shop_emotes"]
 
-const CARD_W := 490.0
+const SIDE_MARGIN := 50.0
+const CONTENT_W := 980.0
+const CARD_W := 478.0
 const CARD_H := 380.0
 const TABS_TOP := 140.0
 const CONTENT_TOP := 258.0
@@ -27,7 +26,7 @@ var _safe_top: float = 0.0
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	_safe_top = PokerStyle.safe_top()
-	PokerStyle.background_layer(self, BACKGROUND, 0.55)
+	PokerStyle.background_layer(self)
 	_build_top_bar()
 	_build_content()
 	_build_tabs()
@@ -46,15 +45,25 @@ func _build_top_bar() -> void:
 	var header := PageHeader.make(tr("shop_title"))
 	add_child(header)
 
-	var pill := GoldPanel.new()
-	pill.radius = 26
-	pill.padding = 16
+	var pill := PanelContainer.new()
+	var pill_box := StyleBoxFlat.new()
+	pill_box.bg_color = Palette.PANEL_ALT
+	pill_box.border_color = Palette.hairline(0.07)
+	pill_box.set_border_width_all(Palette.HAIRLINE_W)
+	pill_box.set_corner_radius_all(Palette.RADIUS_CHIP + 3)
+	pill_box.content_margin_left = 26
+	pill_box.content_margin_right = 26
+	pill_box.content_margin_top = 12
+	pill_box.content_margin_bottom = 12
+	pill_box.anti_aliasing = true
+	pill.add_theme_stylebox_override("panel", pill_box)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	row.add_theme_constant_override("separation", 12)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	pill.add_child(row)
-	row.add_child(PokerSkin.ornament_rect("poker_chip_256", Vector2(44, 44)))
+	row.add_child(PokerSkin.chip_rect(Vector2(40, 40)))
 	_balance_label = PokerStyle.body_label(
-		"", UIScale.BODY, PokerStyle.IVORY, PokerType.numeric())
+		"", UIScale.MONEY, Palette.TEXT, PokerType.numeric())
 	row.add_child(_balance_label)
 	header.set_right(pill)
 	_update_balance_label()
@@ -62,8 +71,8 @@ func _build_top_bar() -> void:
 
 func _build_tabs() -> void:
 	var row := HBoxContainer.new()
-	row.position = Vector2(20, TABS_TOP + _safe_top)
-	row.size = Vector2(1040, 96)
+	row.position = Vector2(SIDE_MARGIN, TABS_TOP + _safe_top)
+	row.size = Vector2(CONTENT_W, 96)
 	row.add_theme_constant_override("separation", 12)
 	add_child(row)
 	for i in TYPE_ORDER.size():
@@ -79,8 +88,8 @@ func _build_tabs() -> void:
 func _build_content() -> void:
 	var content_y := CONTENT_TOP + _safe_top
 	var scroll := ScrollContainer.new()
-	scroll.position = Vector2(20, content_y)
-	scroll.size = Vector2(1040, _nav_top() - content_y - 70.0)
+	scroll.position = Vector2(SIDE_MARGIN, content_y)
+	scroll.size = Vector2(CONTENT_W, _nav_top() - content_y - 70.0)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(scroll)
 
@@ -93,8 +102,8 @@ func _build_content() -> void:
 
 func _build_bottom_nav() -> void:
 	var nav := BottomNav.new()
-	nav.position = Vector2(20, _nav_top())
-	nav.size = Vector2(1040, BottomNav.NAV_HEIGHT)
+	nav.position = Vector2(SIDE_MARGIN, _nav_top())
+	nav.size = Vector2(CONTENT_W, BottomNav.NAV_HEIGHT)
 	add_child(nav)
 	nav.setup("shop")
 
@@ -103,8 +112,9 @@ func _build_bottom_nav() -> void:
 
 func _select_tab(index: int) -> void:
 	_current_type = TYPE_ORDER[index]
+	# mockup 页签：激活 = 实底金 + 深墨字，未激活 = 描边
 	for i in _tab_buttons.size():
-		_tab_buttons[i].variant = "teal" if i == index else "ghost"
+		_tab_buttons[i].variant = "gold" if i == index else "ghost"
 	_refresh_grid()
 
 
@@ -144,9 +154,14 @@ func _build_card(item: Dictionary) -> Control:
 	name_lbl.clip_text = true
 	vbox.add_child(name_lbl)
 
-	var price_row := GoldPanel.new()
-	price_row.radius = 14
-	price_row.padding = 10
+	# 价格条用内嵌面（无边框）：卡片里只有最外层描边，去掉「框套框」的线框感
+	var price_row := PanelContainer.new()
+	var price_inset := PokerStyle.inset()
+	price_inset.content_margin_left = 10
+	price_inset.content_margin_right = 10
+	price_inset.content_margin_top = 8
+	price_inset.content_margin_bottom = 8
+	price_row.add_theme_stylebox_override("panel", price_inset)
 	price_row.custom_minimum_size = Vector2(0, 88)
 	vbox.add_child(price_row)
 	var price_box := HBoxContainer.new()
@@ -181,64 +196,43 @@ func _build_icon(item: Dictionary, item_type: String) -> Control:
 			wrap.add_child(_card_back_preview(item))
 		"table_theme":
 			wrap.add_child(_table_theme_preview(item))
-		_:  # avatar / emote：写实立绘或大号 emoji，统一放在金环里
-			var ring := Panel.new()
-			ring.custom_minimum_size = Vector2(136, 136)
-			var box := StyleBoxFlat.new()
-			box.bg_color = Color(PokerStyle.EMERALD_DEEP, 0.95)
-			box.border_color = PokerStyle.GOLD
-			box.set_border_width_all(3)
-			box.set_corner_radius_all(68)
-			box.anti_aliasing = true
-			ring.add_theme_stylebox_override("panel", box)
-			var portrait := PokerSkin.avatar(String(item["id"]))
-			if portrait != null:
-				var art := TextureRect.new()
-				art.texture = portrait
-				art.set_anchors_preset(Control.PRESET_FULL_RECT)
-				art.offset_left = 3
-				art.offset_top = 3
-				art.offset_right = -3
-				art.offset_bottom = -3
-				art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-				art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-				art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				ring.add_child(art)
-			else:
-				var lbl := Label.new()
-				lbl.text = String(item.get("icon", ""))
-				lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
-				lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-				lbl.add_theme_font_size_override("font_size", UIScale.s(66))
-				ring.add_child(lbl)
-			wrap.add_child(ring)
+		_:  # avatar / emote：板岩渐变圆角方块 + 大号 emoji（与牌桌席位同一语言）
+			var tile := Panel.new()
+			tile.custom_minimum_size = Vector2(136, 136)
+			tile.add_theme_stylebox_override("panel", PokerStyle.avatar_box(136.0))
+			var lbl := Label.new()
+			lbl.text = String(item.get("icon", ""))
+			lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
+			lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			lbl.add_theme_font_size_override("font_size", UIScale.s(66))
+			tile.add_child(lbl)
+			wrap.add_child(tile)
 	return wrap
 
 
-## 卡背预览：翡翠卡背用贴图，其余用同色纯底（与 PlayingCard 保持一致）
+## 卡背预览：与 PlayingCard 的程序牌背同一语言（主题色深底 + 发丝框 + 中央花色）
 func _card_back_preview(item: Dictionary) -> Control:
 	var tint := Color(String(item.get("color", "#2255aa")))
 	var frame := Panel.new()
 	frame.custom_minimum_size = Vector2(100, 140)
-	frame.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 	var box := StyleBoxFlat.new()
-	box.bg_color = tint.darkened(0.4)
-	box.border_color = PokerStyle.GOLD
+	box.bg_color = tint.darkened(0.35)
+	box.border_color = Palette.hairline(0.12)
 	box.set_border_width_all(3)
 	box.set_corner_radius_all(14)
 	box.anti_aliasing = true
 	frame.add_theme_stylebox_override("panel", box)
 
-	var tex := TextureRect.new()
-	tex.texture = CARD_BACK_TEXTURE
-	tex.set_anchors_preset(Control.PRESET_FULL_RECT)
-	tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if String(item["id"]) != "back_emerald":
-		tex.self_modulate = tint.lightened(0.45)
-	frame.add_child(tex)
+	var mark := Label.new()
+	mark.text = "♠"
+	mark.set_anchors_preset(Control.PRESET_FULL_RECT)
+	mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	mark.add_theme_font_size_override("font_size", UIScale.s(56))
+	mark.add_theme_color_override("font_color", Color(tint.lightened(0.55), 0.4))
+	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(mark)
 	return frame
 
 
@@ -246,8 +240,8 @@ func _table_theme_preview(item: Dictionary) -> Control:
 	var frame := Panel.new()
 	frame.custom_minimum_size = Vector2(190, 126)
 	var rim_box := StyleBoxFlat.new()
-	rim_box.bg_color = Color(String(item.get("rim", "#0e3322")))
-	rim_box.border_color = PokerStyle.GOLD
+	rim_box.bg_color = Color(String(item.get("rim", "#171E26")))
+	rim_box.border_color = Palette.hairline(0.12)
 	rim_box.set_border_width_all(3)
 	rim_box.set_corner_radius_all(20)
 	rim_box.anti_aliasing = true
@@ -257,7 +251,7 @@ func _table_theme_preview(item: Dictionary) -> Control:
 	felt.position = Vector2(16, 14)
 	felt.size = Vector2(158, 98)
 	var felt_box := StyleBoxFlat.new()
-	felt_box.bg_color = Color(String(item.get("felt", "#1a5c3a")))
+	felt_box.bg_color = Color(String(item.get("felt", "#16564A")))
 	felt_box.set_corner_radius_all(14)
 	felt_box.anti_aliasing = true
 	felt.add_theme_stylebox_override("panel", felt_box)

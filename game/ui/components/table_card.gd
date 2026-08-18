@@ -6,13 +6,11 @@ extends Control
 
 signal play_pressed(level_def: Dictionary)
 
-const CARD_W := 1040.0
+const CARD_W := 980.0
 const CARD_H_UNLOCKED := 285.0
 const CARD_H_LOCKED := 400.0
 const RAIL_W := 66.0
 const THUMB_W := 400.0
-
-const TABLE_TEXTURE := preload("res://assets/generated/art/table_background.png")
 
 var level_def: Dictionary = {}
 var unlocked: bool = true
@@ -111,26 +109,15 @@ func _stat_row(key_text: String, value_text: String) -> Control:
 	return row
 
 
-## 右侧：牌桌缩略图 + 开始游戏（锁定时为锁标记）。
+## 右侧：开始游戏（锁定时为锁标记），直接坐在卡面渐变上（mockup featured card 语言）。
+## 早前塞过一个迷你 TableFelt 当缩略图，在缩小尺寸下围栏+阴影糊成黑圈，已移除。
 func _build_action() -> Control:
-	# 面板 padding 已经让开金框，这里直接铺满自己的格子
 	var wrap := Control.new()
 	wrap.custom_minimum_size = Vector2(THUMB_W, 0)
-	var stack := wrap
-
-	var thumb := TextureRect.new()
-	thumb.texture = _thumbnail()
-	thumb.set_anchors_preset(Control.PRESET_FULL_RECT)
-	thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if not unlocked:
-		thumb.modulate = Color(0.55, 0.45, 0.45, 0.75)
-	stack.add_child(thumb)
 
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	stack.add_child(center)
+	wrap.add_child(center)
 
 	if unlocked:
 		var play := GoldButton.make(tr("lobby_play"), "gold", UIScale.HEAD)
@@ -141,15 +128,3 @@ func _build_action() -> Control:
 		center.add_child(PokerSkin.icon_rect("lock", 88))
 
 	return wrap
-
-
-## 各桌型的专用缩略图；缺图时回落到牌桌大图靠上的一条。
-func _thumbnail() -> Texture2D:
-	var dedicated := PokerSkin.table_thumb(String(level_def.get("id", "")))
-	if dedicated != null:
-		return dedicated
-	var size := TABLE_TEXTURE.get_size()
-	var atlas := AtlasTexture.new()
-	atlas.atlas = TABLE_TEXTURE
-	atlas.region = Rect2(0, size.y * 0.02, size.x, size.y * 0.30)
-	return atlas

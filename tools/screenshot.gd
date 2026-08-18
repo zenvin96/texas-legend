@@ -1,10 +1,18 @@
 extends SceneTree
-## 视觉自检探针：实例化场景、跑若干帧后把窗口内容存成 PNG。
+## 视觉自检探针：实例化场景、跑若干帧后存成 PNG。
 ## 运行：godot --path . --script res://tools/screenshot.gd -- res://game/scenes/lobby.tscn /tmp/lobby.png
-## 完整参数：<scene.tscn> <输出.png> [动作] [语言] [字号倍率]
+## 完整参数：<scene.tscn> <输出.png> [动作] [语言] [字号倍率] [分辨率]
 ##   动作     "方法名" 或 "子节点/方法"，第 5 帧调用，用来截弹层
 ##   语言     zh_CN / en，第 1 帧切换并重建场景
 ##   字号倍率 1.0 / 1.15，对应设置页的「大字号」开关，用来查文案溢出
+##   分辨率   如 1080x2340 / 1170x2532：走离屏 SubViewport 定分辨率渲染，
+##            不受窗口与物理屏幕大小限制。逻辑画布固定 1080×2340，目标分辨率
+##            不同时按 canvas_items 同款方式拉伸，即真机成像口径。
+##            省略 = 旧行为（截当前窗口，窗口 override 是 540×1170）。
+##            注意：540 窗口截图只用于最低分辨率退化测试，视觉验收一律用
+##            1080x2340（主基准）与 1170x2532（设备档）。
+
+const DESIGN_SIZE := Vector2i(1080, 2340)
 
 var _frames := 0
 var _out := ""
@@ -13,12 +21,13 @@ var _instance: Node = null
 var _locale := ""
 var _text_scale := 0.0
 var _scene_path := ""
+var _viewport: SubViewport = null
 
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() < 2:
-		push_error("用法: -- <scene.tscn> <输出.png> [动作] [语言] [字号倍率]")
+		push_error("用法: -- <scene.tscn> <输出.png> [动作] [语言] [字号倍率] [分辨率]")
 		quit(2)
 		return
 	_out = args[1]
@@ -28,7 +37,26 @@ func _initialize() -> void:
 	var packed: PackedScene = load(_scene_path)
 	_action = args[2] if args.size() > 2 else ""
 	_instance = packed.instantiate()
-	root.add_child(_instance)
+	var resolution := _parse_resolution(args[5] if args.size() > 5 else "")
+	if resolution != Vector2i.ZERO:
+		_viewport = SubViewport.new()
+		_viewport.size = resolution
+		_viewport.size_2d_override = DESIGN_SIZE
+		_viewport.size_2d_override_stretch = true
+		_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		root.add_child(_viewport)
+		_viewport.add_child(_instance)
+	else:
+		root.add_child(_instance)
+
+
+func _parse_resolution(raw: String) -> Vector2i:
+	if not "x" in raw:
+		return Vector2i.ZERO
+	var bits := raw.split("x")
+	if bits.size() != 2:
+		return Vector2i.ZERO
+	return Vector2i(int(bits[0]), int(bits[1]))
 
 
 func _process(_delta: float) -> bool:
@@ -59,7 +87,8 @@ func _process(_delta: float) -> bool:
 			target.call(method)
 	if _frames < 20:
 		return false
-	var image := root.get_texture().get_image()
+	var source: Viewport = _viewport if _viewport != null else root
+	var image := source.get_texture().get_image()
 	image.save_png(_out)
 	print("已保存: %s" % _out)
 	quit(0)

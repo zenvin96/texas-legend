@@ -1,11 +1,11 @@
 class_name SeatUI
 extends Control
-## 对手/英雄席位组件（R-7.2.1）：头像、昵称、筹码、状态标记、行动气泡、
-## 环形倒计时、庄家钮、下注筹码堆。
-## 视觉：金环圆形头像 + 深色名牌 + 金色筹码数，行动中转青绿激活态。
+## 席位组件（R-7.2.1），1:1 对齐 mockup 的两种形态：
+## · 对手：板岩渐变圆角方块头像 + 紧凑名牌（名 10px / 筹码 11px）+ 金色下注药丸
+## · 英雄（hero_mode）：mockup 底部的横向药丸——金渐变头像 + 名字/薄荷筹码 + 计时条，
+##   行动中薄荷描边呼吸
+## 弃牌整体压暗到 0.36（Spec §9，160ms LINEAR）。
 
-## 名牌/筹码字号提到可读区间后，220 宽已经装不下 5 字昵称与「加注到 1500」这类气泡，
-## 整体加宽到 250；牌桌上的落位以「中心点不变」为准同步左移（见 TableScene.SEAT_POSITIONS）。
 const WIDTH := 250.0
 const HEIGHT := 316.0
 const AVATAR_SIZE := 120.0
@@ -14,90 +14,99 @@ const Motion := preload("res://game/ui/poker_motion.gd")
 
 ## 头像下方依次是名牌 / 筹码行 / 行动气泡
 const PLATE_TOP := AVATAR_SIZE + 6.0
-const PLATE_H := 64.0
+const PLATE_H := 58.0
 const STACK_TOP := PLATE_TOP + PLATE_H + 8.0
-const STACK_H := 60.0
+const STACK_H := 52.0
 const BUBBLE_TOP := STACK_TOP + STACK_H + 6.0
-const BUBBLE_H := 54.0
+const BUBBLE_H := 48.0
+
+## 英雄药丸形态（mockup hero strip）
+const HERO_W := 490.0
+const HERO_H := 132.0
+const HERO_AVATAR := 92.0
+const TIMER_W := 122.0
+const TIMER_H := 12.0
+
+## TableScene 在 add_child 之前设置；决定 _ready 走哪套构建
+var hero_mode := false
 
 var seat_index: int = 0
 
 var _avatar_bg: Panel
-var _avatar_ring: TextureRect
 var _avatar: Label
-var _avatar_art: TextureRect
 var _name_label: Label
 var _stack_label: Label
 var _bubble: Label
 var _dealer_badge: Label
 var _status_badge: Label
+var _bet_wrap: CenterContainer
 var _bet_label: Label
+var _pill: PanelContainer
+var _timer_bar: Control
+var _timer_fill: Panel
 var _countdown_ratio := -1.0  # <0 = 不显示
 var _active := false
 var _active_tween: Tween
 var _celebration_tween: Tween
+var _dim_tween: Tween
 
 
 func _ready() -> void:
+	if hero_mode:
+		_build_hero()
+	else:
+		_build_opponent()
+
+
+## —— 对手形态 ——
+
+
+func _build_opponent() -> void:
 	custom_minimum_size = Vector2(WIDTH, HEIGHT)
 
 	_avatar_bg = Panel.new()
 	_avatar_bg.position = AVATAR_POS
 	_avatar_bg.size = Vector2(AVATAR_SIZE, AVATAR_SIZE)
-	_avatar_bg.add_theme_stylebox_override("panel", _avatar_box(false))
+	_avatar_bg.add_theme_stylebox_override("panel", PokerStyle.avatar_box(AVATAR_SIZE))
 	add_child(_avatar_bg)
-
-	# 金色雕花头像环压在头像外圈（纯装饰，不吃点击）
-	_avatar_ring = PokerSkin.ornament_rect(
-		"avatar_ring_256", Vector2(AVATAR_SIZE + 18, AVATAR_SIZE + 18))
-	_avatar_ring.position = AVATAR_POS - Vector2(9, 9)
-	_avatar_ring.size = Vector2(AVATAR_SIZE + 18, AVATAR_SIZE + 18)
-	add_child(_avatar_ring)
-
-	# 写实头像铺在圆底上；没有对应贴图时隐藏，退回 emoji 文字
-	_avatar_art = TextureRect.new()
-	_avatar_art.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_avatar_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_avatar_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	_avatar_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_avatar_art.visible = false
-	_avatar_bg.add_child(_avatar_art)
 
 	_avatar = Label.new()
 	_avatar.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_avatar.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_avatar.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_avatar.add_theme_font_size_override("font_size", UIScale.s(60))
+	_avatar.add_theme_font_size_override("font_size", UIScale.s(56))
 	_avatar_bg.add_child(_avatar)
 
 	var plate := Panel.new()
-	plate.position = Vector2(8, PLATE_TOP)
-	plate.size = Vector2(WIDTH - 16, PLATE_H)
+	plate.position = Vector2(20, PLATE_TOP)
+	plate.size = Vector2(WIDTH - 40, PLATE_H)
 	plate.add_theme_stylebox_override("panel", _plate_box())
 	add_child(plate)
 
+	# mockup 席位名 10px，中性偏亮
 	_name_label = Label.new()
 	_name_label.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_name_label.clip_text = true
-	PokerType.apply(_name_label, PokerType.strong())
-	_name_label.add_theme_font_size_override("font_size", UIScale.s(UIScale.LABEL))
-	_name_label.add_theme_color_override("font_color", PokerStyle.IVORY)
+	PokerType.apply(_name_label, PokerType.body())
+	_name_label.add_theme_font_size_override("font_size", UIScale.s(UIScale.MICRO))
+	_name_label.add_theme_color_override("font_color", Palette.TEXT_DIM)
 	plate.add_child(_name_label)
 
+	# mockup 筹码 11px semibold tnum
 	var stack_row := HBoxContainer.new()
 	stack_row.position = Vector2(0, STACK_TOP)
 	stack_row.size = Vector2(WIDTH, STACK_H)
 	stack_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	stack_row.add_theme_constant_override("separation", 8)
 	add_child(stack_row)
-	stack_row.add_child(PokerSkin.ornament_rect("poker_chip_256", Vector2(36, 36)))
+	stack_row.add_child(PokerSkin.chip_rect(Vector2(26, 26)))
 	_stack_label = Label.new()
 	_stack_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	PokerType.apply(_stack_label, PokerType.numeric())
-	_stack_label.add_theme_font_size_override("font_size", UIScale.s(UIScale.BODY))
-	_stack_label.add_theme_color_override("font_color", PokerStyle.GOLD_BRIGHT)
+	_stack_label.add_theme_font_size_override("font_size", UIScale.s(UIScale.CAPTION))
+	_stack_label.add_theme_color_override("font_color", Palette.TEXT)
 	stack_row.add_child(_stack_label)
 
 	_bubble = Label.new()
@@ -105,24 +114,131 @@ func _ready() -> void:
 	_bubble.size = Vector2(WIDTH, BUBBLE_H)
 	_bubble.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_bubble.add_theme_font_size_override("font_size", UIScale.s(UIScale.CAPTION))
-	_bubble.add_theme_color_override("font_color", PokerStyle.TEAL)
+	_bubble.add_theme_color_override("font_color", Palette.MINT)
 	add_child(_bubble)
 
+	_build_dealer_badge(Vector2(WIDTH - 68, 2))
+	_build_status_badge(Vector2(0, 2))
+	_build_bet_pill(Vector2(0, -54), WIDTH)
+
+
+## —— 英雄药丸形态 ——
+
+
+func _build_hero() -> void:
+	custom_minimum_size = Vector2(HERO_W, HERO_H)
+
+	_pill = PanelContainer.new()
+	_pill.position = Vector2.ZERO
+	_pill.custom_minimum_size = Vector2(HERO_W, HERO_H)
+	_pill.add_theme_stylebox_override("panel", _pill_box(false))
+	add_child(_pill)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 20)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_pill.add_child(row)
+
+	_avatar_bg = Panel.new()
+	_avatar_bg.custom_minimum_size = Vector2(HERO_AVATAR, HERO_AVATAR)
+	_avatar_bg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_avatar_bg.add_theme_stylebox_override(
+		"panel", PokerStyle.avatar_box(HERO_AVATAR, false, true))
+	row.add_child(_avatar_bg)
+
+	_avatar = Label.new()
+	_avatar.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_avatar.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_avatar.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_avatar.add_theme_font_size_override("font_size", UIScale.s(48))
+	_avatar_bg.add_child(_avatar)
+
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 2)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(col)
+
+	_name_label = Label.new()
+	PokerType.apply(_name_label, PokerType.body())
+	_name_label.add_theme_font_size_override("font_size", UIScale.s(UIScale.MICRO))
+	_name_label.add_theme_color_override("font_color", Palette.TEXT_DIM)
+	_name_label.clip_text = true
+	col.add_child(_name_label)
+
+	_stack_label = Label.new()
+	PokerType.apply(_stack_label, PokerType.numeric())
+	_stack_label.add_theme_font_size_override("font_size", UIScale.s(UIScale.HEAD))
+	_stack_label.add_theme_color_override("font_color", Palette.MINT)
+	col.add_child(_stack_label)
+
+	# 行动计时横条（mockup timer bar），set_countdown 驱动
+	_timer_bar = Control.new()
+	_timer_bar.custom_minimum_size = Vector2(TIMER_W, TIMER_H)
+	_timer_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_timer_bar.visible = false
+	row.add_child(_timer_bar)
+	var track := Panel.new()
+	track.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var track_box := StyleBoxFlat.new()
+	track_box.bg_color = Palette.hairline(0.12)
+	track_box.set_corner_radius_all(int(TIMER_H / 2.0))
+	track.add_theme_stylebox_override("panel", track_box)
+	_timer_bar.add_child(track)
+	_timer_fill = Panel.new()
+	_timer_fill.position = Vector2.ZERO
+	_timer_fill.size = Vector2(TIMER_W, TIMER_H)
+	_timer_bar.add_child(_timer_fill)
+
+	_bubble = Label.new()
+	_bubble.position = Vector2(0, -52)
+	_bubble.size = Vector2(HERO_W, BUBBLE_H)
+	_bubble.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_bubble.add_theme_font_size_override("font_size", UIScale.s(UIScale.CAPTION))
+	_bubble.add_theme_color_override("font_color", Palette.MINT)
+	add_child(_bubble)
+
+	# 庄家钮压在头像右下角（mockup 位置）
+	_build_dealer_badge(Vector2(HERO_AVATAR - 22, HERO_H - 68))
+	_build_status_badge(Vector2(HERO_W - 150, -44))
+	_build_bet_pill(Vector2(0, -104), HERO_W)
+
+
+## mockup hero pill：深底 + 薄荷描边全圆角；active 提亮描边并开始呼吸
+func _pill_box(active: bool) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("#080F0E", 0.9)
+	sb.border_color = Color(Palette.MINT, 0.8 if active else 0.35)
+	sb.set_border_width_all(Palette.HAIRLINE_W + (2 if active else 0))
+	sb.set_corner_radius_all(int(HERO_H / 2.0))
+	sb.content_margin_left = 16
+	sb.content_margin_right = 30
+	sb.content_margin_top = 14
+	sb.content_margin_bottom = 14
+	sb.anti_aliasing = true
+	return sb
+
+
+## —— 共用子件 ——
+
+
+func _build_dealer_badge(pos: Vector2) -> void:
+	# 庄家钮：白盘深字（Spec §10「flat white disc」，mockup 19px ≈ 53）
 	_dealer_badge = Label.new()
 	_dealer_badge.text = "D"
-	_dealer_badge.position = Vector2(WIDTH - 62, 4)
-	_dealer_badge.size = Vector2(56, 56)
+	_dealer_badge.position = pos
+	_dealer_badge.size = Vector2(53, 53)
 	_dealer_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_dealer_badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	PokerType.apply(_dealer_badge, PokerType.numeric())
-	_dealer_badge.add_theme_font_size_override("font_size", UIScale.s(UIScale.CAPTION))
-	_dealer_badge.add_theme_color_override("font_color", PokerStyle.BG_DEEP)
+	_dealer_badge.add_theme_font_size_override("font_size", UIScale.s(UIScale.MICRO))
+	_dealer_badge.add_theme_color_override("font_color", Color("#141B25"))
 	var badge_bg := Panel.new()
-	badge_bg.position = _dealer_badge.position
+	badge_bg.position = pos
 	badge_bg.size = _dealer_badge.size
 	var badge_box := StyleBoxFlat.new()
-	badge_box.bg_color = PokerStyle.GOLD_BRIGHT
-	badge_box.set_corner_radius_all(28)
+	badge_box.bg_color = Color("#F5F3EC")
+	badge_box.set_corner_radius_all(27)
 	badge_box.anti_aliasing = true
 	badge_bg.add_theme_stylebox_override("panel", badge_box)
 	badge_bg.visible = false
@@ -131,61 +247,70 @@ func _ready() -> void:
 	add_child(_dealer_badge)
 	_dealer_badge.set_meta("bg", badge_bg)
 
+
+func _build_status_badge(pos: Vector2) -> void:
 	_status_badge = Label.new()
-	_status_badge.position = Vector2(0, 2)
-	_status_badge.size = Vector2(126, 52)
+	_status_badge.position = pos
+	_status_badge.size = Vector2(150, 44)
 	_status_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_status_badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	PokerType.apply(_status_badge, PokerType.numeric())
-	_status_badge.add_theme_font_size_override("font_size", UIScale.s(UIScale.CAPTION))
-	_status_badge.add_theme_color_override("font_color", PokerStyle.CORAL)
+	_status_badge.add_theme_font_size_override("font_size", UIScale.s(UIScale.MICRO))
+	_status_badge.add_theme_color_override("font_color", Palette.DANGER_TEXT)
 	add_child(_status_badge)
 
+
+func _build_bet_pill(pos: Vector2, width: float) -> void:
+	# 下注药丸（mockup bet pill）：金 14% 底 + 金 30% 边，内容自适应居中
+	_bet_wrap = CenterContainer.new()
+	_bet_wrap.position = pos
+	_bet_wrap.size = Vector2(width, 48)
+	_bet_wrap.visible = false
+	add_child(_bet_wrap)
+	var bet_pill := PanelContainer.new()
+	var pill_box := StyleBoxFlat.new()
+	pill_box.bg_color = Color(Palette.GOLD, 0.14)
+	pill_box.border_color = Color(Palette.GOLD, 0.30)
+	pill_box.set_border_width_all(Palette.HAIRLINE_W)
+	pill_box.set_corner_radius_all(24)
+	pill_box.content_margin_left = 18
+	pill_box.content_margin_right = 18
+	pill_box.content_margin_top = 4
+	pill_box.content_margin_bottom = 4
+	pill_box.anti_aliasing = true
+	bet_pill.add_theme_stylebox_override("panel", pill_box)
+	_bet_wrap.add_child(bet_pill)
 	_bet_label = Label.new()
-	_bet_label.position = Vector2(0, -58)
-	_bet_label.size = Vector2(WIDTH, 52)
 	_bet_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	PokerType.apply(_bet_label, PokerType.numeric())
-	_bet_label.add_theme_font_size_override("font_size", UIScale.s(UIScale.LABEL))
-	_bet_label.add_theme_color_override("font_color", PokerStyle.GOLD_BRIGHT)
-	add_child(_bet_label)
-
-
-func _avatar_box(active: bool) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(PokerStyle.EMERALD_DEEP, 0.95)
-	# 常态的金边由 ornament_avatar_ring 贴图提供，这里只在「行动中」补一圈青绿
-	sb.border_color = PokerStyle.TEAL
-	sb.set_border_width_all(5 if active else 0)
-	sb.set_corner_radius_all(int(AVATAR_SIZE / 2.0))
-	sb.shadow_color = Color(PokerStyle.TEAL, 0.55) if active else Color(0, 0, 0, 0.5)
-	sb.shadow_size = 12 if active else 6
-	sb.anti_aliasing = true
-	return sb
+	_bet_label.add_theme_font_size_override("font_size", UIScale.s(UIScale.MICRO))
+	_bet_label.add_theme_color_override("font_color", Palette.GOLD_TEXT)
+	bet_pill.add_child(_bet_label)
 
 
 func _plate_box() -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(PokerStyle.BG_DEEP, 0.85)
-	sb.border_color = Color(PokerStyle.GOLD, 0.55)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(22)
+	sb.bg_color = Color("#080F0E", 0.82)
+	sb.border_color = Palette.hairline(0.09)
+	sb.set_border_width_all(Palette.HAIRLINE_W)
+	sb.set_corner_radius_all(Palette.RADIUS_PLATE)
 	sb.anti_aliasing = true
 	return sb
 
 
-## avatar_icon 可以是 emoji，也可以是 data/shop.json 里的头像 id（avatar_01…）
+## —— 数据接口（两种形态共用）——
+
+
+## avatar_icon 可以是 emoji，也可以是 data/shop.json 里的头像 id（avatar_01…，
+## 此时解析成该商品的 emoji 图标——写实立绘已随生成素材一并移除）。
 func setup(seat: int, display_name: String, avatar_icon: String) -> void:
 	seat_index = seat
 	_name_label.text = display_name
-	var art := PokerSkin.avatar(avatar_icon)
-	if art != null:
-		_avatar_art.texture = art
-		_avatar_art.visible = true
-		_avatar.text = ""
-	else:
-		_avatar_art.visible = false
-		_avatar.text = avatar_icon
+	var icon := avatar_icon
+	var item := GameData.shop_item(avatar_icon)
+	if item.has("icon"):
+		icon = String(item["icon"])
+	_avatar.text = icon
 
 
 func set_stack(amount: int) -> void:
@@ -193,7 +318,8 @@ func set_stack(amount: int) -> void:
 
 
 func set_bet(amount: int) -> void:
-	_bet_label.text = "● %s" % GameData.format_chips(amount) if amount > 0 else ""
+	_bet_label.text = "● %s" % GameData.format_chips(amount)
+	_bet_wrap.visible = amount > 0
 
 
 func set_dealer(on: bool) -> void:
@@ -215,40 +341,59 @@ func clear_bubble() -> void:
 func set_status(status: String) -> void:
 	match status:
 		"folded":
-			modulate = Color(1, 1, 1, 0.42)  # 弃牌灰化
+			_dim_seat(Motion.FOLD_ALPHA)  # 弃牌压暗（§9：160ms 到 0.36）
 			_status_badge.text = ""
 			_set_active(false)
 		"all_in":
-			modulate = Color.WHITE
+			_dim_seat(1.0)
 			_status_badge.text = "ALL-IN"
 			_set_active(false)
 		"away":
-			modulate = Color(1, 1, 1, 0.3)
+			_dim_seat(0.3)
 			_status_badge.text = "🚪"
 			_set_active(false)
 		"thinking":
-			modulate = Color.WHITE
+			_dim_seat(1.0)
 			_status_badge.text = "…"
 			_set_active(true)
 		_:
-			modulate = Color.WHITE
+			_dim_seat(1.0)
 			_status_badge.text = ""
 			_set_active(false)
+
+
+func _dim_seat(alpha: float) -> void:
+	if _dim_tween != null and _dim_tween.is_valid():
+		_dim_tween.kill()
+	_dim_tween = null
+	if is_equal_approx(modulate.a, alpha):
+		return
+	modulate = Color(1, 1, 1, modulate.a)
+	_dim_tween = Motion.dim_to(self, alpha)
+	if _dim_tween == null:
+		modulate = Color(1, 1, 1, alpha)
 
 
 func _set_active(on: bool) -> void:
 	if _active == on or _avatar_bg == null:
 		return
 	_active = on
-	_avatar_bg.add_theme_stylebox_override("panel", _avatar_box(on))
 	if _active_tween != null and _active_tween.is_valid():
 		_active_tween.kill()
 	_active_tween = null
-	if _avatar_ring != null:
-		_avatar_ring.scale = Vector2.ONE
-		_avatar_ring.modulate = Color.WHITE
+	if hero_mode:
+		_pill.add_theme_stylebox_override("panel", _pill_box(on))
+		_pill.scale = Vector2.ONE
+		_pill.modulate = Color.WHITE
 		if on:
-			_active_tween = Motion.breathe(_avatar_ring)
+			_active_tween = Motion.breathe(_pill)
+		return
+	_avatar_bg.add_theme_stylebox_override(
+		"panel", PokerStyle.avatar_box(AVATAR_SIZE, on))
+	_avatar_bg.scale = Vector2.ONE
+	_avatar_bg.modulate = Color.WHITE
+	if on:
+		_active_tween = Motion.breathe(_avatar_bg)
 
 
 ## TableScene 用这个入口单独控制行动高亮，不改变 folded/all-in 等状态文案。
@@ -271,18 +416,27 @@ func reset_transient_motion() -> void:
 	rotation = 0.0
 
 
-## 头像外圈环形倒计时（R-7.2.1）；ratio 1→0，<0 隐藏
+## 行动倒计时：对手画头像外圈弧，英雄驱动药丸里的横条；ratio 1→0，<0 隐藏
 func set_countdown(ratio: float) -> void:
 	_countdown_ratio = ratio
+	if hero_mode:
+		_timer_bar.visible = ratio >= 0.0
+		if ratio >= 0.0:
+			_timer_fill.size = Vector2(TIMER_W * clampf(ratio, 0.0, 1.0), TIMER_H)
+			var fill_box := StyleBoxFlat.new()
+			fill_box.bg_color = Palette.MINT if ratio > 0.25 else Palette.DANGER
+			fill_box.set_corner_radius_all(int(TIMER_H / 2.0))
+			_timer_fill.add_theme_stylebox_override("panel", fill_box)
+		return
 	queue_redraw()
 
 
 func _draw() -> void:
-	if _countdown_ratio < 0.0:
+	if hero_mode or _countdown_ratio < 0.0:
 		return
 	var center := AVATAR_POS + Vector2(AVATAR_SIZE, AVATAR_SIZE) / 2.0
-	var radius := AVATAR_SIZE / 2.0 + 18.0
-	var color := PokerStyle.TEAL if _countdown_ratio > 0.25 else PokerStyle.CORAL
+	var radius := AVATAR_SIZE / 2.0 + 16.0
+	var color := Palette.MINT if _countdown_ratio > 0.25 else Palette.DANGER
 	draw_arc(
 		center, radius, -PI / 2, -PI / 2 + TAU * _countdown_ratio, 48, color, 6.0, true
 	)

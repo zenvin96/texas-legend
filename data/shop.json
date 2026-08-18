@@ -17,7 +17,7 @@
     {"id": "back_crimson", "type": "card_back", "name_key": "shop_back_crimson", "price": 10000, "color": "#a03030"},
     {"id": "back_emerald", "type": "card_back", "name_key": "shop_back_emerald", "price": 20000, "color": "#1a7a4a"},
     {"id": "back_midnight", "type": "card_back", "name_key": "shop_back_midnight", "price": 30000, "unlock_level": 12, "color": "#222244"},
-    {"id": "theme_green", "type": "table_theme", "name_key": "shop_theme_green", "price": 0, "felt": "#1a5c3a", "rim": "#0e3322", "default_owned": true},
+    {"id": "theme_green", "type": "table_theme", "name_key": "shop_theme_green", "price": 0, "felt": "#16564A", "rim": "#171E26", "default_owned": true},
     {"id": "theme_blue", "type": "table_theme", "name_key": "shop_theme_blue", "price": 20000, "felt": "#1a3a5c", "rim": "#0e2233"},
     {"id": "theme_red", "type": "table_theme", "name_key": "shop_theme_red", "price": 50000, "felt": "#5c1a2a", "rim": "#330e18"},
     {"id": "theme_royal", "type": "table_theme", "name_key": "shop_theme_royal", "price": 100000, "unlock_level": 25, "felt": "#3a2a5c", "rim": "#221833"},

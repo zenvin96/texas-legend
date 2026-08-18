@@ -143,12 +143,9 @@ func _after_engine_ready() -> void:
 			seat_ui.visible = false
 
 
-## 返回已装备头像的 id（SeatUI 解析成写实立绘；无贴图时回落该商品的 emoji）
+## 返回已装备头像的 id（SeatUI 会解析成该商品的 emoji 图标）
 func _hero_avatar() -> String:
-	var id := String(PlayerData.equipped.get("avatar", "avatar_01"))
-	if PokerSkin.avatar(id) != null:
-		return id
-	return String(GameData.shop_item(id).get("icon", "🙂"))
+	return String(PlayerData.equipped.get("avatar", "avatar_01"))
 
 
 func _setup_resume(snapshot_wrapper: Dictionary) -> void:

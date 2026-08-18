@@ -69,3 +69,90 @@ player_id 占位（R-6.3.3）、边池分行显示、牌桌待机降帧（R-15.5
 - R-10.2.2 子场景独立 .tscn 化：当前程序化构建（占位美术阶段合理），
   美术替换期（CC0 素材导入时）再拆分为可预览场景；
 - 筹码飞入/收池 Tween 动画：M5「动画打磨」项，动画队列时序已就绪。
+
+## D-9 · Claude Design 交接规格落地：全程序化视觉系统（2026-08-17）
+
+设计源：claude.ai/design 项目「Godot Handoff Spec.dc.html」（含 mockup
+「Poker App UIUX v1」）。本轮把此前 codex 生成的图片素材（assets/generated/
+写实头像/背景/桌布 + Pillow 九宫格皮肤 + 翡翠卡背）**全部移除**，视觉改为与
+Claude Design mockup 一致的纯程序化语言，`tools/gen_ui_assets.py` 与
+`tools/gen_art_assets.py` 一并删除。
+
+### 落点映射（规格章节 → 代码）
+
+- §1 颜色 25 个令牌 → `game/ui/palette.gd`（唯一权威）；`PokerStyle` 旧常量名
+  保留为别名（BG_DEEP/GOLD/TEAL/CORAL…），60+ 调用点零改动换色。
+- §2 字形 → 保留 NotoSansSC（中文界面必须内置，规格的 Sora 无 CJK 字形，属
+  有意偏离）；`PokerType.numeric()` 补上 `tnum` 等宽数字（规格硬性要求）。
+  字号沿用 UIScale 的可访问性标定（低于 32 设计 px 在真机不可读，见 UIScale 头注）。
+- §3 几何 → `Palette.RADIUS_*/ACTION_BUTTON_H/...`（已按 1080/390≈2.769 换算）；
+  行动三键提到 161px（58 设计 px，「永不缩小」），BetRaise stretch 1.15（§6）。
+- §4 桌面 → `game/ui/table_felt.gd`：围栏 + 径向渐变呢面（GradientTexture2D +
+  clip_children 裁圆角，与 PlayingCard 同招）+ 内晕影 + 金发丝线。桌布主题
+  （R-6.4）直接换渐变基色；默认 theme_green 换成规格 felt/rim 值。
+- §5 九人桌锚点/横屏表 → `Palette.SEATS_*_9` 数据常量。当前产品是 6 人竖屏
+  （PRD 7.2），实际落位仍用 TableScene.SEAT_POSITIONS 调优值。
+- §6 场景拆分 → 与既有结构对映：Card=PlayingCard、Seat=SeatUI、
+  ActionBar=ActionPanel、PokerTable=TableScene、ListRow=GoldPanel+行组件；
+  不为改名而改名。
+- §8 工程设置 → 有意偏离：画布维持 1080×2340（同 19.5:9，全部坐标已按此授权；
+  换 390×844 是纯搬迁风险）；渲染器维持 mobile（iOS 实测过，gl_compatibility
+  是 Android 覆盖面决策，导出期再定）；竖屏单机不做 sensor 双场景。
+- §9 动效 → `PokerMotion` 常量表（DEAL 0.32/错峰 0.04、FLIP 0.26、
+  BET_CHIPS 0.22、POT_COLLECT 0.38、呼吸 2s、弃牌 160ms→α0.36、面板 180ms），
+  TableScene/SeatUI/ActionPanel 调用点全部对齐。
+- §10 素材清单 → 全部以 mockup 同款基元代替（规格自己也标注 mockup 是字形
+  占位）：图标=字形/emoji（`PokerSkin.ICON_GLYPHS`）、筹码=程序圆盘（虚线沿）、
+  头像=板岩圆角方块 + emoji、卡背=主题色深底 + 发丝内衬 + 中央花色。
+
+### mockup 设计语言备忘（后续新界面照此写）
+
+深底 #0A0D12 + 顶部径向微光；面板一律 #111823 + 白 8% 发丝边（无金边无玻璃）；
+金色只给主 CTA（金底墨字）/底池/金额；薄荷绿=我方/正向/进行中；红只给危险；
+激活页签=实底金；导航活跃=图标文字变金，不画按钮底。滑条把手是主题里的
+GradientTexture2D（白盘金环），不再有 PNG。
+
+验证：GUT 71 用例全绿；10 场景 headless 冒烟通过；截图目验 8 页。
+
+### D-9 补：二轮 1:1 版式还原（2026-08-18）
+
+首轮只换了配色，字号/间距/字重仍是旧的「17pt 正文」大字系，观感偏糙。二轮按
+mockup 原值 1:1 收紧：
+
+- **字号阶梯重定**（UIScale）：9/10/11/12/13/14/15/17/20/40/44px 设计值 ×2.769，
+  新增 MONEY(15px)/STAT(20px)/OVERLINE(9px) 三档。原「32 以下不可读」的底线
+  让位给设计稿密度；可访问性靠设置页「大字号」text_scale 兜底。
+- **字重收轻**（PokerType）：470/560/620/700 对应 Sora 400/500/600/700 观感，
+  display/title 取消放大字距；新增 overline()（+3 字距）。
+- **GradientStyleBox**（新，game/ui/gradient_style_box.gd）：顶点色线性渐变的
+  圆角 StyleBox（线性渐变是位置线性函数，三角插值精确还原）。承载 mockup 的
+  金 CTA 渐变（160deg gold→gold_lo）、头像板岩/金渐变（145deg）、featured 卡
+  渐变（emerald_panel）。牌面另用裁剪 + GradientTexture2D（170deg 白→#E6E7E2）。
+- **间距**：屏侧 50（18px 设计），内容宽 1040→980；行距 22；导航 210 高；
+  CTA 144 高（52px）/次级 122（44px）；页头返回块 100（36px）。
+- **牌桌 1:1**：顶栏去面板（13px 标题 + 10px 元信息）；席位名牌收紧
+  （名 10px / 筹码 11px + 小金点）；**英雄换 mockup 横向药丸**
+  （SeatUI.hero_mode：金渐变头像 + 薄荷筹码 + 计时横条替代圆弧倒计时，
+  行动中薄荷描边呼吸）；庄家钮贴头像右下角；筹码飞行锚点改按席位实际
+  尺寸（_seat_chip_anchor），两种形态通用。
+- 余额药丸统一为「overline 标签 + 15px 等宽金额」（大厅/商店）。
+
+验证：GUT 71 全绿、10 场景冒烟、截图目验 7 页。
+
+### D-9 补 2：质量修复阶段 0–3 执行记录（2026-08-18 凌晨，定时任务）
+
+- 阶段0：screenshot.gd 支持离屏 SubViewport 定分辨率（1080x2340 主基准 /
+  1170x2532 设备档，size_2d_override 复刻 canvas_items 拉伸口径）；大厅新增
+  close_popups() 供截底色。顺手修掉 TableLevelCard 里迷你 TableFelt 缩小后
+  糊成黑圈的问题（CTA 直接坐卡面渐变，mockup 语言）。
+- 阶段1：接入 Sora 可变字体（OFL，已登记 licenses.md），PokerType 与主题
+  兜底字体改「Sora 拉丁/数字 → NotoSansSC 中文」fallbacks 链；普通标题移除
+  硬偏移阴影（只留品牌大字）。
+- 阶段2：GradientStyleBox v2——AA 裙边（1.2px 渐隐环带）、渐变投影改未裁
+  圆角矩形（CSS 口径）、内贴边框、双环渐隐软阴影（with_shadow）；桌面围栏
+  换软阴影渐变盒，呢面渐变提到 1024×2048 采样并叠 FastNoiseLite 织物噪点，
+  晕影 512；页面微光 512；corner_detail 24；开 msaa_2d=2×。
+- 阶段3：glass() 开 border_blend；新增 PokerStyle.inset()（无边框内嵌面）；
+  商店价格条、每日奖励未来日签去描边——「边框只属于 section 与可交互件」。
+- 阶段4（牌桌整屏重构图，XL）按计划暂缓，等用户裁决。
+- 验证：GUT 71 全绿；10 场景冒烟；1080 基线截图目验（大厅/商店/牌桌）。

@@ -15,8 +15,7 @@ var _brand: Control
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	# 压得比大厅重：这一屏只有品牌字，背景太亮会把金色标题吃掉
-	PokerStyle.background_layer(self, PokerSkin.art("lobby_background.png"), 0.62)
+	PokerStyle.background_layer(self)
 	_build_brand()
 	_build_disclaimer()
 	await get_tree().create_timer(SPLASH_DELAY_SEC).timeout

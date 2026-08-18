@@ -2,7 +2,7 @@ class_name TableScene
 extends Control
 ## 竖屏牌桌布局（R-7.2）：上段 55% 对手弧排 / 中段 15% 公共牌+底池 / 下段 30% 英雄区。
 ## 纯视图：所有状态变化由 TableController 经动画队列驱动。
-## 视觉：art/table_background.png 作牌桌本体，桌布主题改为对贴图着色，文字全部仍是原生控件。
+## 视觉：TableFelt 程序绘制桌面（Spec §4），桌布主题直接换呢面渐变基色，文字全是原生控件。
 
 signal back_pressed
 signal emote_pressed
@@ -10,13 +10,9 @@ signal menu_pressed
 
 const Motion := preload("res://game/ui/poker_motion.gd")
 
-const TABLE_TEXTURE := preload("res://assets/generated/art/table_background.png")
-## 贴图自带的桌布颜色，换桌布主题时以它为基准算着色比例
-const TEXTURE_BASE_FELT := Color("#1a5c3a")
-
-## 牌桌贴图的绘制矩形。素材里桌面椭圆占画幅 x 19%~81%、y 23.5%~80.5%，
-## 这组数值把椭圆放到基准坐标的 x 60~1020 / y 210~1870（上方留顶栏、下方留行动区）。
-const TABLE_RECT := Rect2(-234, -474, 1548, 2912)
+## 程序桌面的落位（基准 1080×2340）：上方留顶栏、下方留行动区，
+## 左右贴 Spec §3 的 6px 设计留白。
+const TABLE_RECT := Rect2(Palette.TABLE_PAD, 230, 1080 - Palette.TABLE_PAD * 2, 1590)
 
 ## AI 座位（引擎座位 1..5）的弧形排位（基准 1080×2340）。
 ## SeatUI 加宽到 250 后这里按「原中心点不变」左移了 15px，座位间与屏幕边界都仍不重叠。
@@ -38,7 +34,8 @@ const HERO_CARD_SIZE := Vector2(230, 322)
 const HERO_CARDS_SEP := 20
 const HERO_CARDS_POS := Vector2(
 	(1080.0 - (HERO_CARD_SIZE.x * 2 + HERO_CARDS_SEP)) / 2.0, 1344)
-const HERO_SEAT_POS := Vector2((1080.0 - SeatUI.WIDTH) / 2.0, 1684)
+## 英雄用 mockup 的横向药丸形态（SeatUI.hero_mode）
+const HERO_SEAT_POS := Vector2((1080.0 - SeatUI.HERO_W) / 2.0, 1712)
 const ACTION_PANEL_POS := Vector2(20, 1900)
 ## 提示条落点：英雄席位下方、预选行上方的窄条
 const TOAST_Y := 2012.0
@@ -51,9 +48,9 @@ var community_cards: Array[PlayingCard] = []
 var hero_cards: Array[PlayingCard] = []
 var action_panel: ActionPanel
 
-var _felt: TextureRect
+var _felt: TableFelt
 var _title_label: Label
-var _pot_panel: GoldPanel
+var _pot_panel: PanelContainer
 var _pot_label: Label
 var _hero_seat_ui: SeatUI
 var _hero_bet_label: Label
@@ -79,61 +76,46 @@ func _ready() -> void:
 func _build_background() -> void:
 	var backdrop := ColorRect.new()
 	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
-	backdrop.color = PokerStyle.BG_DEEP
+	backdrop.color = Palette.BG_TABLE
 	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(backdrop)
 
-	_felt = TextureRect.new()
-	_felt.texture = TABLE_TEXTURE
+	# 桌布主题（R-6.4）：商店主题的 felt/rim 直接作为渐变基色与围栏色
+	var theme_item := GameData.shop_item(String(PlayerData.equipped.get("table_theme", "theme_green")))
+	_felt = TableFelt.new()
 	_felt.position = TABLE_RECT.position
 	_felt.size = TABLE_RECT.size
-	_felt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_felt.stretch_mode = TextureRect.STRETCH_SCALE
-	_felt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_felt.self_modulate = _felt_tint()
+	_felt.felt_color = Color(String(theme_item.get("felt", "#16564A")))
+	_felt.rim_color = Color(String(theme_item.get("rim", "#171E26")))
 	add_child(_felt)
 
 
-## 桌布主题（R-6.4）保留：把主题色 / 贴图原色的比值当作着色系数。
-func _felt_tint() -> Color:
-	var theme_item := GameData.shop_item(String(PlayerData.equipped.get("table_theme", "theme_green")))
-	var felt := Color(String(theme_item.get("felt", "#1a5c3a")))
-	var tint := Color(
-		clampf(felt.r / maxf(TEXTURE_BASE_FELT.r, 0.02), 0.2, 2.0),
-		clampf(felt.g / maxf(TEXTURE_BASE_FELT.g, 0.02), 0.2, 2.0),
-		clampf(felt.b / maxf(TEXTURE_BASE_FELT.b, 0.02), 0.2, 2.0))
-	return Color.WHITE.lerp(tint, 0.85)
-
-
 func _build_top_bar() -> void:
-	# 顶栏只放低频操作（R-7.2.4）；下移适配安全区（R-15.3）
+	# 顶栏只放低频操作（R-7.2.4）；mockup 是透明顶栏：标题 13px + 元信息 10px，无面板底
 	var safe_top := PokerStyle.safe_top()
 	var bar := HBoxContainer.new()
-	bar.position = Vector2(20, 16 + safe_top)
-	bar.size = Vector2(1040, 132)
+	bar.position = Vector2(Palette.TABLE_PAD + 20, 16 + safe_top)
+	bar.size = Vector2(1080 - (Palette.TABLE_PAD + 20) * 2, 120)
 	bar.add_theme_constant_override("separation", 16)
 	add_child(bar)
 
 	var back := Button.new()
 	PokerStyle.apply_icon_button(back, 100, "ghost")
 	back.tooltip_text = tr("common_back")
-	_center_icon(back, "back", 48)
+	_center_icon(back, "back", 44)
 	back.pressed.connect(func() -> void: back_pressed.emit())
 	bar.add_child(back)
 
-	var plate := GoldPanel.new()
-	plate.radius = 24
-	plate.padding = 12
-	plate.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.add_child(plate)
-
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 0)
-	plate.add_child(col)
-	_title_label = PokerStyle.title_label("", UIScale.HEAD)
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 2)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.add_child(col)
+	_title_label = PokerStyle.body_label("", UIScale.BODY, Palette.TEXT, PokerType.strong())
+	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(_title_label)
 	var subtitle := PokerStyle.body_label(
-		tr("table_subtitle"), UIScale.CAPTION, PokerStyle.IVORY_DIM)
+		tr("table_subtitle"), UIScale.MICRO, Palette.TEXT_MUTE)
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(subtitle)
 
@@ -166,16 +148,25 @@ func _build_opponent_seats() -> void:
 
 
 func _build_center() -> void:
-	# 底池金色药丸（内容自适应，边池多行时自动变高）
+	# 底池药丸（mockup pot pill）：深底 + 金 28% 描边全圆角，边池多行时自动变高
 	var pot_wrap := CenterContainer.new()
 	pot_wrap.position = Vector2(0, 800)
 	pot_wrap.size = Vector2(1080, 170)
 	pot_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(pot_wrap)
 
-	_pot_panel = GoldPanel.new()
-	_pot_panel.radius = 40
-	_pot_panel.padding = 30
+	_pot_panel = PanelContainer.new()
+	var pill := StyleBoxFlat.new()
+	pill.bg_color = Color("#060E0D", 0.7)
+	pill.border_color = Color(Palette.GOLD, 0.28)
+	pill.set_border_width_all(Palette.HAIRLINE_W)
+	pill.set_corner_radius_all(PokerStyle.RADIUS_PILL)
+	pill.content_margin_left = 34
+	pill.content_margin_right = 34
+	pill.content_margin_top = 16
+	pill.content_margin_bottom = 16
+	pill.anti_aliasing = true
+	_pot_panel.add_theme_stylebox_override("panel", pill)
 	_pot_panel.visible = false
 	pot_wrap.add_child(_pot_panel)
 
@@ -183,9 +174,9 @@ func _build_center() -> void:
 	pot_row.add_theme_constant_override("separation", 14)
 	pot_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_pot_panel.add_child(pot_row)
-	pot_row.add_child(PokerSkin.ornament_rect("poker_chip_256", Vector2(60, 60)))
+	pot_row.add_child(PokerSkin.chip_rect(Vector2(34, 34)))
 	_pot_label = PokerStyle.body_label(
-		"", UIScale.BODY, PokerStyle.GOLD_BRIGHT, PokerType.numeric())
+		"", UIScale.MONEY, PokerStyle.GOLD_BRIGHT, PokerType.numeric())
 	_pot_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pot_row.add_child(_pot_label)
 
@@ -227,6 +218,7 @@ func _build_hero_zone() -> void:
 		hero_cards.append(card)
 
 	_hero_seat_ui = SeatUI.new()
+	_hero_seat_ui.hero_mode = true
 	_hero_seat_ui.position = HERO_SEAT_POS
 	add_child(_hero_seat_ui)
 	seats[0] = _hero_seat_ui
@@ -364,12 +356,12 @@ func animate_hole_deal(cards_by_seat: Dictionary, hero_seat: int) -> float:
 					SeatUI.AVATAR_SIZE * 0.48)
 			var finish := _finish_card_arrival.bind(flying, final_card)
 			Motion.fly_arc(
-				flying, start, target, 0.32, step * 0.055,
+				flying, start, target, Motion.DEAL, step * Motion.DEAL_STAGGER,
 				72.0 + float(step % 3) * 18.0,
 				Vector2(0.42, 0.42), Vector2.ONE,
 				-0.12 if step % 2 == 0 else 0.12, finish)
 			step += 1
-	return 1.0
+	return Motion.DEAL + float(step) * Motion.DEAL_STAGGER + Motion.FLIP
 
 
 ## 只动画本街新增的公共牌；牌背飞抵后横向翻开正面。
@@ -389,12 +381,12 @@ func animate_community_deal(new_codes: Array, all_codes: Array) -> float:
 		var start := MOTION_DECK_CENTER - final_card.size / 2.0
 		var target := _motion_local_position(final_card)
 		Motion.fly_arc(
-			flying, start, target, 0.36, offset * 0.13,
+			flying, start, target, Motion.DEAL, offset * 0.08,
 			82.0 + offset * 12.0,
 			Vector2(0.55, 0.55), Vector2.ONE,
 			-0.10 if offset % 2 == 0 else 0.10,
 			_finish_card_arrival.bind(flying, final_card))
-	return 0.54 + maxf(0.0, float(new_codes.size() - 1) * 0.13)
+	return Motion.DEAL + Motion.FLIP + maxf(0.0, float(new_codes.size() - 1) * 0.08)
 
 
 func animate_blinds(posts: Array) -> float:
@@ -402,14 +394,14 @@ func animate_blinds(posts: Array) -> float:
 		return 0.0
 	for post: Dictionary in posts:
 		_spawn_chips_to_pot(int(post["seat"]), 2, 0.0)
-	return 0.48
+	return Motion.BET_CHIPS + 0.12
 
 
 func animate_chips_to_pot(seat: int, all_in: bool = false) -> float:
 	if _motion_disabled():
 		return 0.0
 	_spawn_chips_to_pot(seat, 5 if all_in else 3, 0.0)
-	return 0.54
+	return Motion.BET_CHIPS + 0.14
 
 
 func animate_pot_award(shares: Array) -> float:
@@ -423,18 +415,17 @@ func animate_pot_award(shares: Array) -> float:
 		var seat_ui: SeatUI = seats[seat]
 		seat_ui.celebrate()
 		var chip_size := Vector2(42, 42)
-		var target := seat_ui.position + Vector2(
-			SeatUI.WIDTH / 2.0 - chip_size.x / 2.0, SeatUI.STACK_TOP + 8.0)
+		var target := _seat_chip_anchor(seat_ui, chip_size)
 		for chip_index in 4:
 			var chip := _spawn_chip(chip_size)
 			var delay := share_index * 0.05 + chip_index * 0.045
 			Motion.fly_arc(
 				chip, MOTION_POT_CENTER - chip_size / 2.0, target,
-				0.43, delay, 82.0 + chip_index * 17.0,
+				Motion.POT_COLLECT, delay, 82.0 + chip_index * 17.0,
 				Vector2(0.82, 0.82), Vector2.ONE,
 				0.16 if chip_index % 2 == 0 else -0.16,
 				_discard_motion_node.bind(chip))
-	return 0.72
+	return Motion.POT_COLLECT + 0.28
 
 
 func animate_banner() -> void:
@@ -484,8 +475,8 @@ func _spawn_flying_card(code: String, card_size: Vector2) -> PlayingCard:
 	return card
 
 
-func _spawn_chip(chip_size: Vector2) -> TextureRect:
-	var chip := PokerSkin.ornament_rect("poker_chip_256", chip_size)
+func _spawn_chip(chip_size: Vector2) -> Control:
+	var chip := PokerSkin.chip_rect(chip_size)
 	chip.size = chip_size
 	_motion_layer.add_child(chip)
 	return chip
@@ -496,18 +487,25 @@ func _spawn_chips_to_pot(seat: int, count: int, initial_delay: float) -> void:
 		return
 	var seat_ui: SeatUI = seats[seat]
 	var chip_size := Vector2(38, 38)
-	var start := seat_ui.position + Vector2(
-		SeatUI.WIDTH / 2.0 - chip_size.x / 2.0, SeatUI.STACK_TOP + 8.0)
+	var start := _seat_chip_anchor(seat_ui, chip_size)
 	var target := MOTION_POT_CENTER - chip_size / 2.0
 	for index in count:
 		var chip := _spawn_chip(chip_size)
 		Motion.fly_arc(
 			chip, start + Vector2(index * 3.0, -index * 2.0), target,
-			0.36, initial_delay + index * 0.045,
+			Motion.BET_CHIPS, initial_delay + index * 0.045,
 			64.0 + index * 16.0,
 			Vector2.ONE, Vector2(0.82, 0.82),
 			-0.16 if index % 2 == 0 else 0.16,
 			_discard_motion_node.bind(chip))
+
+
+## 席位筹码堆的画面锚点：对手在筹码行、英雄药丸在中部，两种形态都按实际尺寸取。
+func _seat_chip_anchor(seat_ui: SeatUI, chip_size: Vector2) -> Vector2:
+	var local_y := SeatUI.STACK_TOP + 8.0
+	if seat_ui.hero_mode:
+		local_y = seat_ui.size.y / 2.0 - chip_size.y / 2.0
+	return seat_ui.position + Vector2(seat_ui.size.x / 2.0 - chip_size.x / 2.0, local_y)
 
 
 func _motion_local_position(item: Control) -> Vector2:
@@ -547,11 +545,14 @@ func throw_emote(icon: String, from_seat: int, to_seat: int) -> void:
 	var flying := Label.new()
 	flying.text = icon
 	flying.add_theme_font_size_override("font_size", UIScale.s(60))
-	# 落点取席位头像中心
-	var avatar_center := Vector2(SeatUI.WIDTH / 2.0 - 30, SeatUI.AVATAR_SIZE / 2.0 - 20)
-	flying.position = seats[from_seat].position + avatar_center
+	# 落点取席位头像中心（两种席位形态都按实际尺寸估）
+	var from_ui: SeatUI = seats[from_seat]
+	var to_ui: SeatUI = seats[to_seat]
+	flying.position = from_ui.position + Vector2(
+		from_ui.size.x / 2.0 - 30, minf(SeatUI.AVATAR_SIZE, from_ui.size.y) / 2.0 - 20)
 	add_child(flying)
-	var target: Vector2 = seats[to_seat].position + avatar_center
+	var target: Vector2 = to_ui.position + Vector2(
+		to_ui.size.x / 2.0 - 30, minf(SeatUI.AVATAR_SIZE, to_ui.size.y) / 2.0 - 20)
 	var tween := create_tween()
 	tween.tween_property(flying, "position", target, 0.5 * SettingsManager.anim_scale())
 	tween.tween_interval(0.8)

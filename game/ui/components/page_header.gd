@@ -5,10 +5,11 @@ extends Control
 ## 抽出来的原因：此前 7 个页面写了 3 套顶栏，安全区各算各的，history 干脆漏算。
 ## 安全区在这里统一处理，页面只管调 bottom() 取内容起始 Y。
 
-const BAR_HEIGHT := 88.0
+## mockup 顶栏：36px 设计的方圆返回块（≈100）、18px 设计侧距（≈50）
+const BAR_HEIGHT := 100.0
 const TOP_MARGIN := 16.0
-const SIDE_MARGIN := 20.0
-const SUBTITLE_HEIGHT := 52.0
+const SIDE_MARGIN := 50.0
+const SUBTITLE_HEIGHT := 48.0
 ## 页头与内容之间的呼吸
 const GAP := 16.0
 

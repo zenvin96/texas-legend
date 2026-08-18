@@ -1,145 +1,153 @@
-[gd_resource type="Theme" load_steps=20 format=3 uid="uid://poker_theme_ph"]
+[gd_resource type="Theme" load_steps=22 format=3 uid="uid://poker_theme_ph"]
 
 [ext_resource type="FontFile" path="res://assets/fonts/NotoSansSC.ttf" id="1_font"]
-; 滑条把手：引擎默认约 20px，换算到手机上不足 8pt，够不着 44pt 触控底线
-[ext_resource type="Texture2D" path="res://assets/generated/ui/slider_grabber_64.png" id="2_grabber"]
-[ext_resource type="Texture2D" path="res://assets/generated/ui/slider_grabber_hl_64.png" id="3_grabber_hl"]
+[ext_resource type="FontFile" path="res://assets/fonts/Sora.ttf" id="2_sora"]
 
-; NotoSansSC 是可变字体，默认实例是 Thin(100)。所有「没写 font_override」的控件
-; （对话框、下拉菜单、直接 new 出来的 Label）都靠这一档拿到正文字重。
+; 兜底字体链：Sora 管拉丁/数字（设计稿本体字体），中文 fallback 到 NotoSansSC。
+; 两者都是可变字体，默认实例是 Thin——必须显式钉字重。
 ; 键 2003265652 是 OpenType "wght" 的整数 tag——Godot 只认整数形式。
-[sub_resource type="FontVariation" id="font_book"]
+[sub_resource type="FontVariation" id="font_book_cjk"]
 base_font = ExtResource("1_font")
 variation_opentype = {
-2003265652: 500
+2003265652: 470
 }
 
+[sub_resource type="FontVariation" id="font_book"]
+base_font = ExtResource("2_sora")
+variation_opentype = {
+2003265652: 470
+}
+fallbacks = [SubResource("font_book_cjk")]
+
+; 滑条把手：程序渐变画出「白盘 + 金环」（mockup 的 30px 白圆 + 4px 金边），
+; 不再依赖 PNG。引擎默认把手约 20px，换算到手机上不足 8pt，够不着 44pt 触控底线。
+[sub_resource type="Gradient" id="grabber_gradient"]
+offsets = PackedFloat32Array(0.0, 0.6, 0.66, 0.92, 1.0)
+colors = PackedColorArray(0.961, 0.953, 0.925, 1, 0.961, 0.953, 0.925, 1, 0.89, 0.698, 0.235, 1, 0.89, 0.698, 0.235, 1, 0.89, 0.698, 0.235, 0)
+
+[sub_resource type="GradientTexture2D" id="grabber_tex"]
+gradient = SubResource("grabber_gradient")
+width = 64
+height = 64
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+; 中性面按钮（mockup Check/Call 的语言）：白 6% 底 + 白 14% 发丝边，16px 设计圆角
 [sub_resource type="StyleBoxFlat" id="btn_normal"]
 content_margin_left = 20.0
 content_margin_top = 10.0
 content_margin_right = 20.0
 content_margin_bottom = 10.0
-bg_color = Color(0.09, 0.298, 0.22, 0.9)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.718, 0.573, 0.29, 1)
-corner_radius_top_left = 18
-corner_radius_top_right = 18
-corner_radius_bottom_right = 18
-corner_radius_bottom_left = 18
-shadow_color = Color(0, 0, 0, 0.5)
-shadow_size = 6
-shadow_offset = Vector2(0, 3)
+bg_color = Color(1, 1, 1, 0.06)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 1, 1, 0.14)
+corner_radius_top_left = 44
+corner_radius_top_right = 44
+corner_radius_bottom_right = 44
+corner_radius_bottom_left = 44
 
 [sub_resource type="StyleBoxFlat" id="btn_hover"]
 content_margin_left = 20.0
 content_margin_top = 10.0
 content_margin_right = 20.0
 content_margin_bottom = 10.0
-bg_color = Color(0.135, 0.38, 0.29, 0.95)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.89, 0.77, 0.51, 1)
-corner_radius_top_left = 18
-corner_radius_top_right = 18
-corner_radius_bottom_right = 18
-corner_radius_bottom_left = 18
-shadow_color = Color(0, 0, 0, 0.5)
-shadow_size = 8
-shadow_offset = Vector2(0, 3)
+bg_color = Color(1, 1, 1, 0.11)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 1, 1, 0.24)
+corner_radius_top_left = 44
+corner_radius_top_right = 44
+corner_radius_bottom_right = 44
+corner_radius_bottom_left = 44
 
 [sub_resource type="StyleBoxFlat" id="btn_pressed"]
 content_margin_left = 20.0
 content_margin_top = 10.0
 content_margin_right = 20.0
 content_margin_bottom = 10.0
-bg_color = Color(0.055, 0.2, 0.148, 0.95)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.718, 0.573, 0.29, 1)
-corner_radius_top_left = 18
-corner_radius_top_right = 18
-corner_radius_bottom_right = 18
-corner_radius_bottom_left = 18
+bg_color = Color(1, 1, 1, 0.04)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 1, 1, 0.14)
+corner_radius_top_left = 44
+corner_radius_top_right = 44
+corner_radius_bottom_right = 44
+corner_radius_bottom_left = 44
 
 [sub_resource type="StyleBoxFlat" id="btn_disabled"]
 content_margin_left = 20.0
 content_margin_top = 10.0
 content_margin_right = 20.0
 content_margin_bottom = 10.0
-bg_color = Color(0.078, 0.11, 0.1, 0.75)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.435, 0.353, 0.192, 0.35)
-corner_radius_top_left = 18
-corner_radius_top_right = 18
-corner_radius_bottom_right = 18
-corner_radius_bottom_left = 18
+bg_color = Color(1, 1, 1, 0.03)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 1, 1, 0.06)
+corner_radius_top_left = 44
+corner_radius_top_right = 44
+corner_radius_bottom_right = 44
+corner_radius_bottom_left = 44
 
+; 面板：平面 #111823 + 白 8% 发丝边（mockup 卡片语言，无金边无阴影）
 [sub_resource type="StyleBoxFlat" id="panel_glass"]
 content_margin_left = 24.0
 content_margin_top = 20.0
 content_margin_right = 24.0
 content_margin_bottom = 20.0
-bg_color = Color(0.063, 0.102, 0.09, 0.88)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.718, 0.573, 0.29, 1)
-corner_radius_top_left = 26
-corner_radius_top_right = 26
-corner_radius_bottom_right = 26
-corner_radius_bottom_left = 26
-shadow_color = Color(0, 0, 0, 0.5)
-shadow_size = 10
-shadow_offset = Vector2(0, 5)
+bg_color = Color(0.067, 0.094, 0.137, 0.97)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 1, 1, 0.08)
+corner_radius_top_left = 44
+corner_radius_top_right = 44
+corner_radius_bottom_right = 44
+corner_radius_bottom_left = 44
 
 [sub_resource type="StyleBoxFlat" id="panel_plain"]
-bg_color = Color(0.063, 0.102, 0.09, 0.88)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.718, 0.573, 0.29, 1)
-corner_radius_top_left = 26
-corner_radius_top_right = 26
-corner_radius_bottom_right = 26
-corner_radius_bottom_left = 26
+bg_color = Color(0.067, 0.094, 0.137, 0.97)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 1, 1, 0.08)
+corner_radius_top_left = 42
+corner_radius_top_right = 42
+corner_radius_bottom_right = 42
+corner_radius_bottom_left = 42
 
 [sub_resource type="StyleBoxFlat" id="progress_bg"]
-bg_color = Color(0.055, 0.078, 0.071, 0.9)
+bg_color = Color(0.047, 0.067, 0.09, 0.9)
 corner_radius_top_left = 10
 corner_radius_top_right = 10
 corner_radius_bottom_right = 10
 corner_radius_bottom_left = 10
 
 [sub_resource type="StyleBoxFlat" id="progress_fill"]
-bg_color = Color(0.718, 0.573, 0.29, 1)
+bg_color = Color(0.89, 0.698, 0.235, 1)
 corner_radius_top_left = 10
 corner_radius_top_right = 10
 corner_radius_bottom_right = 10
 corner_radius_bottom_left = 10
 
+; 滑条轨道 = 白 10% 圆条（mockup raise 滑条），厚度来自上下内边距
 [sub_resource type="StyleBoxFlat" id="slider_track"]
 content_margin_left = 0.0
 content_margin_top = 11.0
 content_margin_right = 0.0
 content_margin_bottom = 11.0
-bg_color = Color(0.145, 0.184, 0.169, 0.95)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.435, 0.353, 0.192, 0.8)
+bg_color = Color(1, 1, 1, 0.1)
 corner_radius_top_left = 8
 corner_radius_top_right = 8
 corner_radius_bottom_right = 8
@@ -150,7 +158,7 @@ content_margin_left = 0.0
 content_margin_top = 11.0
 content_margin_right = 0.0
 content_margin_bottom = 11.0
-bg_color = Color(0.718, 0.573, 0.29, 1)
+bg_color = Color(0.89, 0.698, 0.235, 1)
 corner_radius_top_left = 8
 corner_radius_top_right = 8
 corner_radius_bottom_right = 8
@@ -162,12 +170,7 @@ content_margin_left = 11.0
 content_margin_top = 0.0
 content_margin_right = 11.0
 content_margin_bottom = 0.0
-bg_color = Color(0.145, 0.184, 0.169, 0.95)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.435, 0.353, 0.192, 0.8)
+bg_color = Color(1, 1, 1, 0.1)
 corner_radius_top_left = 8
 corner_radius_top_right = 8
 corner_radius_bottom_right = 8
@@ -178,7 +181,7 @@ content_margin_left = 11.0
 content_margin_top = 0.0
 content_margin_right = 11.0
 content_margin_bottom = 0.0
-bg_color = Color(0.718, 0.573, 0.29, 1)
+bg_color = Color(0.89, 0.698, 0.235, 1)
 corner_radius_top_left = 8
 corner_radius_top_right = 8
 corner_radius_bottom_right = 8
@@ -189,78 +192,79 @@ content_margin_left = 18.0
 content_margin_top = 14.0
 content_margin_right = 18.0
 content_margin_bottom = 14.0
-bg_color = Color(0.051, 0.078, 0.071, 0.98)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.718, 0.573, 0.29, 1)
-corner_radius_top_left = 20
-corner_radius_top_right = 20
-corner_radius_bottom_right = 20
-corner_radius_bottom_left = 20
+bg_color = Color(0.078, 0.106, 0.145, 0.98)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 1, 1, 0.1)
+corner_radius_top_left = 44
+corner_radius_top_right = 44
+corner_radius_bottom_right = 44
+corner_radius_bottom_left = 44
 
 [sub_resource type="StyleBoxFlat" id="line_edit_normal"]
 content_margin_left = 20.0
 content_margin_top = 10.0
 content_margin_right = 20.0
 content_margin_bottom = 10.0
-bg_color = Color(0.051, 0.078, 0.071, 0.9)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.435, 0.353, 0.192, 0.85)
-corner_radius_top_left = 16
-corner_radius_top_right = 16
-corner_radius_bottom_right = 16
-corner_radius_bottom_left = 16
+bg_color = Color(0.047, 0.067, 0.09, 0.9)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 1, 1, 0.1)
+corner_radius_top_left = 30
+corner_radius_top_right = 30
+corner_radius_bottom_right = 30
+corner_radius_bottom_left = 30
 
+; 聚焦转薄荷绿描边（mint = 进行中/我方）
 [sub_resource type="StyleBoxFlat" id="line_edit_focus"]
 content_margin_left = 20.0
 content_margin_top = 10.0
 content_margin_right = 20.0
 content_margin_bottom = 10.0
-bg_color = Color(0.051, 0.078, 0.071, 0.98)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.247, 0.843, 0.651, 1)
-corner_radius_top_left = 16
-corner_radius_top_right = 16
-corner_radius_bottom_right = 16
-corner_radius_bottom_left = 16
+bg_color = Color(0.047, 0.067, 0.09, 0.98)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.243, 0.835, 0.596, 1)
+corner_radius_top_left = 30
+corner_radius_top_right = 30
+corner_radius_bottom_right = 30
+corner_radius_bottom_left = 30
 
 [resource]
 default_font = SubResource("font_book")
 ; 设计坐标 1080 宽会整幅映射到手机屏宽，引擎默认的 16px 在真机上只有 ≈6pt。
 ; 这里的兜底字号覆盖所有「没写 font_size_override」的控件：对话框正文、
-; 下拉菜单项、CheckButton 等。数值与 UIScale.THEME_DEFAULT 一致。
-default_font_size = 46
-Window/font_sizes/title_font_size = 44
-Window/constants/title_height = 72
-AcceptDialog/font_sizes/title_font_size = 44
-AcceptDialog/constants/title_height = 72
+; 下拉菜单项、CheckButton 等。数值与 UIScale.THEME_DEFAULT 一致（13px 设计正文）。
+default_font_size = 36
+Window/font_sizes/title_font_size = 39
+Window/constants/title_height = 64
+AcceptDialog/font_sizes/title_font_size = 39
+AcceptDialog/constants/title_height = 64
 ; 勾选框/开关的指示图标也来自默认主题（16px 级别），在 1080 设计宽下同样看不清
 CheckBox/constants/icon_max_width = 56
 CheckButton/constants/icon_max_width = 100
 CheckBox/constants/h_separation = 16
 CheckButton/constants/h_separation = 16
-Button/colors/font_color = Color(0.953, 0.925, 0.878, 1)
-Button/colors/font_disabled_color = Color(0.663, 0.706, 0.682, 0.45)
-Button/colors/font_focus_color = Color(0.89, 0.77, 0.51, 1)
-Button/colors/font_hover_color = Color(0.89, 0.77, 0.51, 1)
-Button/colors/font_pressed_color = Color(0.89, 0.77, 0.51, 1)
+Button/colors/font_color = Color(0.91, 0.929, 0.953, 1)
+Button/colors/font_disabled_color = Color(0.42, 0.463, 0.518, 0.7)
+Button/colors/font_focus_color = Color(0.953, 0.796, 0.42, 1)
+Button/colors/font_hover_color = Color(0.953, 0.796, 0.42, 1)
+Button/colors/font_pressed_color = Color(0.953, 0.796, 0.42, 1)
 Button/styles/disabled = SubResource("btn_disabled")
 Button/styles/focus = SubResource("btn_hover")
 Button/styles/hover = SubResource("btn_hover")
 Button/styles/normal = SubResource("btn_normal")
 Button/styles/pressed = SubResource("btn_pressed")
-CheckBox/colors/font_color = Color(0.953, 0.925, 0.878, 1)
-CheckBox/colors/font_hover_color = Color(0.89, 0.77, 0.51, 1)
-CheckBox/colors/font_pressed_color = Color(0.247, 0.843, 0.651, 1)
-Label/colors/font_color = Color(0.953, 0.925, 0.878, 1)
+CheckBox/colors/font_color = Color(0.91, 0.929, 0.953, 1)
+CheckBox/colors/font_hover_color = Color(0.953, 0.796, 0.42, 1)
+CheckBox/colors/font_pressed_color = Color(0.243, 0.835, 0.596, 1)
+Label/colors/font_color = Color(0.91, 0.929, 0.953, 1)
 Panel/styles/panel = SubResource("panel_plain")
 PanelContainer/styles/panel = SubResource("panel_glass")
 PopupMenu/styles/panel = SubResource("popup_panel")
@@ -271,14 +275,14 @@ HSlider/styles/grabber_area = SubResource("slider_fill")
 HSlider/styles/slider = SubResource("slider_track")
 VSlider/styles/grabber_area = SubResource("vslider_fill")
 VSlider/styles/slider = SubResource("vslider_track")
-HSlider/icons/grabber = ExtResource("2_grabber")
-HSlider/icons/grabber_highlight = ExtResource("3_grabber_hl")
-VSlider/icons/grabber = ExtResource("2_grabber")
-VSlider/icons/grabber_highlight = ExtResource("3_grabber_hl")
+HSlider/icons/grabber = SubResource("grabber_tex")
+HSlider/icons/grabber_highlight = SubResource("grabber_tex")
+VSlider/icons/grabber = SubResource("grabber_tex")
+VSlider/icons/grabber_highlight = SubResource("grabber_tex")
 LineEdit/styles/normal = SubResource("line_edit_normal")
 LineEdit/styles/focus = SubResource("line_edit_focus")
 LineEdit/styles/read_only = SubResource("line_edit_normal")
-LineEdit/colors/font_color = Color(0.953, 0.925, 0.878, 1)
-LineEdit/colors/font_placeholder_color = Color(0.663, 0.706, 0.682, 0.6)
-LineEdit/colors/caret_color = Color(0.89, 0.77, 0.51, 1)
-LineEdit/colors/selection_color = Color(0.09, 0.298, 0.22, 0.8)
+LineEdit/colors/font_color = Color(0.91, 0.929, 0.953, 1)
+LineEdit/colors/font_placeholder_color = Color(0.533, 0.58, 0.647, 0.8)
+LineEdit/colors/caret_color = Color(0.89, 0.698, 0.235, 1)
+LineEdit/colors/selection_color = Color(0.086, 0.337, 0.29, 0.8)

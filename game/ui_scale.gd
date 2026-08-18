@@ -1,28 +1,29 @@
 class_name UIScale
 extends RefCounted
-## 全局字号级差 + 正文两档缩放（7.7 可访问性底线）。
+## 字号阶梯：1:1 对齐 Claude Design mockup 的版式（Handoff Spec §2）。
 ##
-## 为什么级差是这些数字：
-## 项目按 1080×2340 设计坐标绘制，stretch=canvas_items 会把这一整幅映射到手机屏宽，
-## 所以「设计 px」并不是「设备 pt」——在 393pt 宽的机型上 1 设计 px ≈ 1/2.75 pt
-## （375pt 的 SE 更小，≈1/2.88）。按 iOS 正文 17pt 对齐，正文取 46 设计 px；
-## 任何低于 32 的字号在真机上都进入「看不清」区间。
-## 下面每档都标了在 393pt 机型上的等效 pt。
-##
-## 注意：字号只是可读性的一半，另一半是字重——见 PokerType。
+## 设计稿按 390pt 画布授权，本项目画布 1080px 同比例映射（×2.769）——
+## 下面每档等于「mockup 设计字号 × 2.769」，括号内标注设计字号与真机等效 pt。
+## mockup 的高级感一半来自这套紧凑阶梯（9–15px 的小字层级 + 大数字对比），
+## 之前按 iOS 正文 17pt 放大的那套读起来「阳春」，本轮整体收紧为设计稿原值。
+## 可访问性兜底：设置页「大字号」text_scale 仍全局生效（s() 出口），
+## 需要大字的玩家一键放大 15%。
 ##
 ## 用法：字号一律取这些常量，再经 s() 应用用户的「大字号」开关，
 ## 例如 add_theme_font_size_override("font_size", UIScale.s(UIScale.BODY))。
 ## PokerStyle.title_label/body_label 与 GoldButton 内部已经调用 s()，直接传常量即可。
 
-const DISPLAY := 116  ## 启动页品牌大字（≈42pt）
-const HERO := 92  ## 结算/加注金额等主视觉数字（≈33pt）
-const TITLE := 66  ## 页面主标题、弹层标题（≈24pt）
-const HEAD := 54  ## 区块标题、主行动按钮、列表主信息（≈20pt）
-const BODY := 46  ## 正文主号（≈17pt，对齐 iOS 正文）
-const LABEL := 42  ## 次要正文、次级按钮、表单控件（≈15pt）
-const CAPTION := 36  ## 辅助说明、表头、角标（≈13pt）
-const MICRO := 32  ## 底部导航文字等极限位置，字号下限（≈12pt）
+const HERO := 122  ## 金额主视觉：结算盈亏、加注金额（44px ≈ 44pt）
+const DISPLAY := 111  ## 品牌大字、启动页标题（40px ≈ 40pt，mockup h1）
+const STAT := 55  ## 统计块数值（20px ≈ 20pt，Spec Stat value）
+const TITLE := 47  ## 页面主标题、弹层标题（17px ≈ 17pt，Spec Screen title）
+const MONEY := 42  ## 底池 / 余额金额行（15px ≈ 15pt，Spec Money inline）
+const HEAD := 39  ## 行标题、按钮主文案（14px ≈ 14pt）
+const BODY := 36  ## 正文（13px ≈ 13pt）
+const LABEL := 33  ## 次级正文、页签、小按钮（12px ≈ 12pt）
+const CAPTION := 30  ## 元信息、表头、席位筹码（11px ≈ 11pt）
+const MICRO := 28  ## 席位名、导航标签、行注脚（10px ≈ 10pt）
+const OVERLINE := 25  ## 大写小标签，配 PokerType.overline() 的字距（9px ≈ 9pt）
 
 ## 未特化控件（对话框正文、下拉菜单项、CheckButton…）的兜底字号。
 ## poker_theme.tres 里的 default_font_size 与此保持一致。

@@ -64,40 +64,27 @@ func _build_avatar() -> Control:
 	disc.add_theme_stylebox_override("panel", _avatar_box())
 	frame.add_child(disc)
 
-	# 写实头像已带圆形 alpha 遮罩（tools/gen_art_assets.py 后处理），直接铺即可；
-	# 缺图时退回商店定义里的 emoji（PokerSkin.avatar 对非 avatar_* id 返回 null）
+	# 头像 = 商店定义的 emoji（写实立绘已随生成素材移除），与牌桌席位同一语言
 	var avatar_id := String(PlayerData.equipped.get("avatar", "avatar_01"))
-	var art := PokerSkin.avatar(avatar_id)
-	if art != null:
-		var rect := TextureRect.new()
-		rect.texture = art
-		rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-		rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		disc.add_child(rect)
-	else:
-		var item := GameData.shop_item(avatar_id)
-		var emoji := Label.new()
-		emoji.text = String(item.get("icon", "🙂"))
-		emoji.set_anchors_preset(Control.PRESET_FULL_RECT)
-		emoji.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		emoji.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		emoji.add_theme_font_size_override("font_size", UIScale.s(120))
-		disc.add_child(emoji)
-
-	# 金色雕花头像环压在外圈（纯装饰，与牌桌席位同款）
-	var ring := PokerSkin.ornament_rect("avatar_ring_256", Vector2(box, box))
-	ring.set_anchors_preset(Control.PRESET_FULL_RECT)
-	frame.add_child(ring)
+	var item := GameData.shop_item(avatar_id)
+	var emoji := Label.new()
+	emoji.text = String(item.get("icon", "🙂"))
+	emoji.set_anchors_preset(Control.PRESET_FULL_RECT)
+	emoji.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	emoji.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	emoji.add_theme_font_size_override("font_size", UIScale.s(120))
+	disc.add_child(emoji)
 
 	return center
 
 
+## 板岩圆角方块 + 发丝描边（mockup 头像 tile）
 func _avatar_box() -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(PokerStyle.EMERALD_DEEP, 0.95)
-	sb.set_corner_radius_all(int(AVATAR_SIZE / 2.0))
+	sb.bg_color = Palette.AVATAR_BG
+	sb.border_color = Palette.hairline(0.22)
+	sb.set_border_width_all(Palette.HAIRLINE_W)
+	sb.set_corner_radius_all(int(AVATAR_SIZE * 0.35))
 	sb.shadow_color = PokerStyle.SHADOW
 	sb.shadow_size = 8
 	sb.anti_aliasing = true

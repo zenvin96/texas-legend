@@ -1,18 +1,18 @@
 extends Control
 ## 大厅（PRD 7.1）：余额常显、每日奖励、选桌（含锁定态与买入弹窗）、底部导航。
 ## 纯视图 + 直接读写 PlayerData/GameData（大厅无独立控制器，逻辑很薄）。
-## 视觉：art/lobby_background.png 打底，卡片/面板走 PokerStyle 与 game/ui/components/。
-
-const BACKGROUND := preload("res://assets/generated/art/lobby_background.png")
+## 视觉：程序化深蓝黑背景打底，卡片/面板走 PokerStyle 与 game/ui/components/。
 
 const TITLE_TOP := 26.0
-const BALANCE_TOP := 210.0
-const DAILY_TOP := 425.0
-const DAILY_PANEL_H := 490.0
-const LIST_TOP := 935.0
+const BALANCE_TOP := 196.0
+const DAILY_TOP := 400.0
+const DAILY_PANEL_H := 470.0
+const LIST_TOP := 900.0
 const NAV_BOTTOM_MARGIN := 26.0
-const CONTENT_W := 1040.0
-## 竖向滚动条宽度：内容让开这一条，卡片右侧金边才不会被裁掉
+## 与 PageShell 同一套 mockup 侧距（18px 设计 ≈ 50）
+const SIDE_MARGIN := 50.0
+const CONTENT_W := 980.0
+## 竖向滚动条宽度：内容让开这一条，卡片右侧描边才不会被裁掉
 const SCROLLBAR_W := 28.0
 
 const DAILY_POPUP_W := 920.0
@@ -48,7 +48,7 @@ var _buyin_level: Dictionary = {}
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	_safe_top = PokerStyle.safe_top()
-	PokerStyle.background_layer(self, BACKGROUND, 0.25)
+	PokerStyle.background_layer(self)
 	_build_header()
 	_build_daily_panel()
 	_build_table_list()
@@ -73,40 +73,59 @@ func _nav_top() -> float:
 	return 2340.0 - BottomNav.NAV_HEIGHT - NAV_BOTTOM_MARGIN
 
 
+## 关掉所有常驻弹层（视觉自检截大厅底色时用；玩家路径不调用）。
+func close_popups() -> void:
+	_daily_overlay.visible = false
+	_buyin_overlay.visible = false
+
+
 ## —— 顶部：标题 + 余额 ——
 
 
 func _build_header() -> void:
-	var title := PokerStyle.title_label(tr("app_name"), UIScale.HERO)
+	var title := PokerStyle.title_label(tr("app_name"), UIScale.DISPLAY)
 	title.position = Vector2(0, TITLE_TOP + _safe_top)
 	title.size = Vector2(1080, 132)
 	add_child(title)
 
-	var ornament := PokerStyle.ornament(520)
-	ornament.position = Vector2((1080.0 - 520.0) / 2.0, TITLE_TOP + _safe_top + 136)
+	var ornament := PokerStyle.ornament(440)
+	ornament.position = Vector2((1080.0 - 440.0) / 2.0, TITLE_TOP + _safe_top + 136)
 	add_child(ornament)
 
-	var pill := GoldPanel.new()
-	pill.radius = 34
-	pill.padding = 22
-	pill.position = Vector2((1080.0 - 640.0) / 2.0, BALANCE_TOP + _safe_top)
-	pill.size = Vector2(640, 190)
-	add_child(pill)
+	# 余额药丸（mockup balance pill）：panel_alt 底 + 发丝边，overline 标签 + 等宽金额
+	var pill_wrap := CenterContainer.new()
+	pill_wrap.position = Vector2(0, BALANCE_TOP + _safe_top)
+	pill_wrap.size = Vector2(1080, 150)
+	add_child(pill_wrap)
+
+	var pill := PanelContainer.new()
+	var pill_box := StyleBoxFlat.new()
+	pill_box.bg_color = Palette.PANEL_ALT
+	pill_box.border_color = Palette.hairline(0.07)
+	pill_box.set_border_width_all(Palette.HAIRLINE_W)
+	pill_box.set_corner_radius_all(Palette.RADIUS_CHIP + 3)
+	pill_box.content_margin_left = 40
+	pill_box.content_margin_right = 40
+	pill_box.content_margin_top = 18
+	pill_box.content_margin_bottom = 18
+	pill_box.anti_aliasing = true
+	pill.add_theme_stylebox_override("panel", pill_box)
+	pill_wrap.add_child(pill)
 
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 20)
+	row.add_theme_constant_override("separation", 22)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	pill.add_child(row)
 
-	row.add_child(PokerSkin.ornament_rect("poker_chip_256", Vector2(84, 84)))
+	row.add_child(PokerSkin.chip_rect(Vector2(56, 56)))
 
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 0)
+	col.add_theme_constant_override("separation", 2)
 	row.add_child(col)
-	col.add_child(PokerStyle.body_label(tr("lobby_balance"), UIScale.CAPTION, PokerStyle.IVORY_DIM))
+	col.add_child(PokerStyle.overline_label(tr("lobby_balance")))
 
 	_balance_label = PokerStyle.body_label(
-		"", UIScale.TITLE, PokerStyle.IVORY, PokerType.numeric())
+		"", UIScale.MONEY, Palette.TEXT, PokerType.numeric())
 	col.add_child(_balance_label)
 	_update_balance_label()
 
@@ -121,7 +140,7 @@ func _update_balance_label() -> void:
 func _build_daily_panel() -> void:
 	var panel := GoldPanel.new()
 	panel.padding = 24
-	panel.position = Vector2(20, DAILY_TOP + _safe_top)
+	panel.position = Vector2(SIDE_MARGIN, DAILY_TOP + _safe_top)
 	panel.size = Vector2(CONTENT_W, DAILY_PANEL_H)
 	add_child(panel)
 
@@ -137,7 +156,7 @@ func _build_daily_panel() -> void:
 	box.add_child(_daily_strip)
 
 	_daily_inline_button = GoldButton.make("", "gold", UIScale.HEAD)
-	_daily_inline_button.custom_minimum_size = Vector2(0, 104)
+	_daily_inline_button.custom_minimum_size = Vector2(0, 144)
 	_daily_inline_button.pressed.connect(_on_daily_button_pressed)
 	box.add_child(_daily_inline_button)
 
@@ -179,12 +198,13 @@ func _build_daily_chip(day: int, amount: int, claimed: bool, current: bool) -> C
 	var chip := Panel.new()
 	chip.custom_minimum_size = Vector2(0, 96)
 	chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# mockup 页签语言：当天金色点染 + 金边，已领薄荷描边；未来日只点染不描边
 	var box := StyleBoxFlat.new()
-	box.bg_color = Color("#3a2f12") if current else Color(PokerStyle.EMERALD_DEEP, 0.9)
-	box.border_color = PokerStyle.GOLD_BRIGHT if current else (
-		PokerStyle.TEAL if claimed else Color(PokerStyle.GOLD, 0.45))
-	box.set_border_width_all(3 if current else 2)
-	box.set_corner_radius_all(16)
+	box.bg_color = Color(Palette.GOLD, 0.16) if current else Color(1, 1, 1, 0.045)
+	if current or claimed:
+		box.border_color = Palette.GOLD_TEXT if current else Color(Palette.MINT, 0.5)
+		box.set_border_width_all(Palette.HAIRLINE_W)
+	box.set_corner_radius_all(Palette.RADIUS_CHIP)
 	box.anti_aliasing = true
 	chip.add_theme_stylebox_override("panel", box)
 	col.add_child(chip)
@@ -211,7 +231,7 @@ func _build_table_list() -> void:
 	var top := LIST_TOP + _safe_top
 	var bottom := _nav_top() - 20.0
 	var scroll := ScrollContainer.new()
-	scroll.position = Vector2(20, top)
+	scroll.position = Vector2(SIDE_MARGIN, top)
 	scroll.size = Vector2(CONTENT_W, bottom - top)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(scroll)
@@ -239,7 +259,7 @@ func _refresh_table_list() -> void:
 
 func _build_bottom_nav() -> void:
 	var nav := BottomNav.new()
-	nav.position = Vector2(20, _nav_top())
+	nav.position = Vector2(SIDE_MARGIN, _nav_top())
 	nav.size = Vector2(CONTENT_W, BottomNav.NAV_HEIGHT)
 	add_child(nav)
 	nav.setup("lobby")
@@ -285,12 +305,12 @@ func _build_daily_popup() -> void:
 	vbox.add_child(streak_hint)
 
 	_daily_claim_button = GoldButton.make("", "gold", UIScale.HEAD)
-	_daily_claim_button.custom_minimum_size = Vector2(0, 96)
+	_daily_claim_button.custom_minimum_size = Vector2(0, 144)
 	_daily_claim_button.pressed.connect(_on_daily_claim_pressed)
 	vbox.add_child(_daily_claim_button)
 
 	var close_btn := GoldButton.make(tr("common_close"), "ghost", UIScale.BODY)
-	close_btn.custom_minimum_size = Vector2(0, 88)
+	close_btn.custom_minimum_size = Vector2(0, 122)
 	close_btn.pressed.connect(func() -> void: _daily_overlay.visible = false)
 	vbox.add_child(close_btn)
 
@@ -397,7 +417,7 @@ func _build_buyin_popup() -> void:
 	vbox.add_child(_buyin_hint_label)
 
 	_buyin_claim_button = GoldButton.make(tr("bankruptcy_claim"), "gold", UIScale.HEAD)
-	_buyin_claim_button.custom_minimum_size = Vector2(0, 92)
+	_buyin_claim_button.custom_minimum_size = Vector2(0, 144)
 	_buyin_claim_button.pressed.connect(_on_bankruptcy_claim_pressed)
 	vbox.add_child(_buyin_claim_button)
 
@@ -405,12 +425,12 @@ func _build_buyin_popup() -> void:
 	btn_row.add_theme_constant_override("separation", 16)
 	vbox.add_child(btn_row)
 	var cancel_btn := GoldButton.make(tr("common_cancel"), "ghost", UIScale.HEAD)
-	cancel_btn.custom_minimum_size = Vector2(0, 92)
+	cancel_btn.custom_minimum_size = Vector2(0, 122)
 	cancel_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cancel_btn.pressed.connect(_close_buyin_popup)
 	btn_row.add_child(cancel_btn)
 	_buyin_sit_button = GoldButton.make(tr("lobby_sit_down"), "gold", UIScale.HEAD)
-	_buyin_sit_button.custom_minimum_size = Vector2(0, 92)
+	_buyin_sit_button.custom_minimum_size = Vector2(0, 144)
 	_buyin_sit_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_buyin_sit_button.pressed.connect(_on_sit_down_pressed)
 	btn_row.add_child(_buyin_sit_button)

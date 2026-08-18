@@ -3,7 +3,8 @@ extends Control
 ## 底部导航栏（大厅 / 商店等一级页共用）。
 ## 只做路由跳转，不持有任何业务状态；当前页高亮为青绿激活态。
 
-const NAV_HEIGHT := 196.0
+## 76px 设计高（Spec §3 / mockup 导航条）
+const NAV_HEIGHT := 210.0
 
 ## [场景名, 文案 key, PokerSkin 图标名]
 const ITEMS := [
@@ -21,7 +22,7 @@ var current: String = "lobby"
 
 func setup(current_scene: String) -> void:
 	current = current_scene
-	custom_minimum_size = Vector2(1040, NAV_HEIGHT)
+	custom_minimum_size = Vector2(PageShell.CONTENT_W, NAV_HEIGHT)
 	_build()
 
 
@@ -29,8 +30,19 @@ func _build() -> void:
 	for child in get_children():
 		child.queue_free()
 
-	var panel := GoldPanel.new()
-	panel.padding = 10
+	# mockup 导航条：nav_bar 深底 + 白 7% 发丝边，无金框
+	var panel := PanelContainer.new()
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(Palette.NAV_BAR, 0.97)
+	box.border_color = Palette.hairline(0.07)
+	box.set_border_width_all(Palette.HAIRLINE_W)
+	box.set_corner_radius_all(Palette.RADIUS_ROW)
+	box.content_margin_left = 10
+	box.content_margin_right = 10
+	box.content_margin_top = 8
+	box.content_margin_bottom = 8
+	box.anti_aliasing = true
+	panel.add_theme_stylebox_override("panel", box)
 	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(panel)
 
@@ -46,10 +58,10 @@ func _build_item(scene_name: String, text_key: String, icon: String) -> Control:
 	var active := scene_name == current
 	var btn := Button.new()
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	# 高度贴近按钮贴图的 112，九宫格拉伸后不会出现渐变折角
-	btn.custom_minimum_size = Vector2(0, 152)
+	btn.custom_minimum_size = Vector2(0, 168)
 	btn.clip_text = true
-	PokerStyle.apply_button(btn, "teal" if active else "plain")
+	# mockup 导航：不画按钮底，只靠图标/文字变金表达激活态
+	PokerStyle.apply_button(btn, "plain")
 	btn.tooltip_text = tr(text_key)
 	btn.pressed.connect(_on_pressed.bind(scene_name))
 
@@ -73,7 +85,7 @@ func _build_item(scene_name: String, text_key: String, icon: String) -> Control:
 	# 7 格分 1040 宽，每格仅 ~142px：MICRO 是全局字号下限，再大英文就要吃省略号
 	text_label.add_theme_font_size_override("font_size", UIScale.s(UIScale.MICRO))
 	text_label.add_theme_color_override(
-		"font_color", PokerStyle.TEAL if active else PokerStyle.IVORY_DIM)
+		"font_color", Palette.GOLD if active else Palette.TEXT_OFF)
 	text_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(text_label)
 

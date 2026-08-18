@@ -10,16 +10,16 @@ extends Control
 ##
 ## 大厅是围绕背景图做的绝对定位构图，不套这个壳；商店只借用 PageHeader。
 
-const CONTENT_W := 1040.0
-const SIDE_MARGIN := 20.0
+## mockup 的屏侧留白是 18px 设计（×2.769≈50），内容随之收窄
+const CONTENT_W := 980.0
+const SIDE_MARGIN := 50.0
 ## 与 lobby/shop 现值一致，7 个页面的导航栏落在同一像素
 const NAV_BOTTOM_MARGIN := 26.0
 ## 滚动区与导航栏之间留的缝：内容不从半透明玻璃底下滑过去
 const NAV_GAP := 20.0
-## 竖向滚动条宽度：内容让开这一条，卡片右侧金边才不会被裁掉
+## 竖向滚动条宽度：内容让开这一条，卡片右侧描边才不会被裁掉
 const SCROLLBAR_W := 28.0
 
-const DEFAULT_BACKGROUND := "lobby_background.png"
 const DEFAULT_SCRIM := 0.62
 
 var header: PageHeader
@@ -44,7 +44,7 @@ static func make(
 	return shell
 
 
-## texture 传 null → 只铺纯色底 BG_DEEP。
+## texture 传 null（默认）→ 程序化页面底：深蓝黑 + 顶部径向微光（mockup 语言）。
 func set_background(texture: Texture2D = null, scrim: float = DEFAULT_SCRIM) -> void:
 	for child in _bg_layer.get_children():
 		_bg_layer.remove_child(child)
@@ -66,7 +66,7 @@ func _build(
 	_bg_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_bg_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_bg_layer)
-	set_background(PokerSkin.art(DEFAULT_BACKGROUND))
+	set_background()
 
 	header = PageHeader.make(title_text, back_scene)
 	if with_subtitle:
@@ -98,7 +98,8 @@ func _build(
 	# （结算页这种单卡片页面需要）；内容超出时照常长高并滚动
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.custom_minimum_size = Vector2(CONTENT_W - 12 - SCROLLBAR_W, 0)
-	body.add_theme_constant_override("separation", 28)
+	# mockup 行间距 8px 设计（≈22）
+	body.add_theme_constant_override("separation", 22)
 	margin.add_child(body)
 
 	if has_nav:
