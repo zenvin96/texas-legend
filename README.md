@@ -62,3 +62,13 @@ docs/       开发决策记录
 
 `profile.json` / `settings.json` / `daily.json` / `snapshot.json` / `history.jsonl`（滚动 100 手）。
 原子写 + `.bak` 回退 + checksum（R-10.4）；`save_version` 迁移链已就位。
+
+## 协议 / License
+
+本项目采用 [PolyForm Noncommercial 1.0.0](LICENSE)：
+
+- **非商业用途**（个人学习、研究、业余创作、教学等）可自由使用、修改、分发。
+- **商业用途必须事先取得作者书面许可** —— 请通过 GitHub Issues 联系 [@zenvin96](https://github.com/zenvin96) 另行授权。
+
+- For noncommercial purposes, the software is free to use under [PolyForm Noncommercial 1.0.0](LICENSE).
+- **Any commercial use requires prior written permission from the author** ([@zenvin96](https://github.com/zenvin96)).
