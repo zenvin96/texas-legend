@@ -40,7 +40,7 @@ static func glass(
 	sb.border_color = border_color
 	sb.set_border_width_all(border_width)
 	sb.set_corner_radius_all(radius)
-	sb.border_blend = true  # 发丝边向底色过渡，比硬边柔和
+	# 不开 border_blend：它把 3px 发丝线晕成渐变带（毛边主因）；柔和感靠低透明度即可
 	sb.anti_aliasing = true
 	return sb
 

@@ -71,14 +71,17 @@ func _draw(to_canvas_item: RID, rect: Rect2) -> void:
 		colors.append(_sample(dir, lo, span, p))
 	RenderingServer.canvas_item_add_polygon(to_canvas_item, outline, colors)
 
-	# AA 裙边：轮廓向外 1.2px 渐隐到全透明
-	var aa_outer := _rounded_points(rect.grow(AA_WIDTH), radius + AA_WIDTH, segments)
-	var aa_inner_colors := colors
-	var aa_outer_colors := PackedColorArray()
-	for p in aa_outer:
-		var c := _sample(dir, lo, span, p)
-		aa_outer_colors.append(Color(c, 0.0))
-	_add_ring(to_canvas_item, aa_outer, outline, aa_outer_colors, aa_inner_colors)
+	# AA 裙边只在无描边时画：有描边时 polyline 自带的羽化已覆盖边缘，
+	# 再加外扩渐隐会叠成 2–3px 光晕（毛边）。
+	var has_border := border_width > 0.0 and border_color.a > 0.0
+	if not has_border:
+		var aa_outer := _rounded_points(rect.grow(AA_WIDTH), radius + AA_WIDTH, segments)
+		var aa_inner_colors := colors
+		var aa_outer_colors := PackedColorArray()
+		for p in aa_outer:
+			var c := _sample(dir, lo, span, p)
+			aa_outer_colors.append(Color(c, 0.0))
+		_add_ring(to_canvas_item, aa_outer, outline, aa_outer_colors, aa_inner_colors)
 
 	if border_width > 0.0 and border_color.a > 0.0:
 		# 内贴边框：路径缩进半个线宽，polyline 居中描出来正好占据边框带
