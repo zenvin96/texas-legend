@@ -17,6 +17,11 @@ R-3.9.2 的逐事件一致性（TC-D8）在 **Core 层**严格成立（引擎状
 可能有 ±10% 内的差异。原因：抖动后的 profile 不在快照内。影响：单机体验无感知；
 不影响 Core 确定性。若需严格一致，将实例化 profile 写入快照 wrapper 即可（TODO，P2）。
 
+**2026-08-18 已收尾**：`_persist_snapshot` 把 `_seat_profiles` / `_seat_avatars` 写入
+wrapper，`_setup_resume` 原样取回（顺带不再消耗恢复后的 rng_ai 流，AI 决策序列
+与中断前严格续接）；旧档无此字段时按原逻辑重采样兜底。回归测试
+`test_resume_restores_ai_profiles_without_resample`。
+
 ## D-3 · 短 all-in 开局 bet（< 1BB）的后续加注基准
 
 PRD 未明确规定（R-3.5.6 只写了 raise 场景）。采用 TDA 同源口径：
@@ -64,7 +69,8 @@ level_up 音效、FTUE 整体跳过、7.5 信息辅助双开关、daily/snapshot
 player_id 占位（R-6.3.3）、边池分行显示、牌桌待机降帧（R-15.5）。
 
 有意延后（不阻塞发布）：
-- OQ-3「本桌风云榜」（AI 混排）：P1 可选增强，M5 试玩反馈后决定；
+- OQ-3「本桌风云榜」（AI 混排）：P1 可选增强，M5 试玩反馈后决定——**2026-08-18
+  已按 PRD 建议倾向落地**（见 D-11）；
 - R-13.3 应用内 debug 面板：以 `tools/sim_runner.gd` CLI 报表替代（release 天然不含）；
 - R-10.2.2 子场景独立 .tscn 化：当前程序化构建（占位美术阶段合理），
   美术替换期（CC0 素材导入时）再拆分为可预览场景；
@@ -225,6 +231,28 @@ scratchpad zoom_* 截图流程——以后查边缘质量就用「1080 截图 + 
 否则下次加载被丢弃）。视觉自检探针（行动状态卡、ftue_seen 开关）在未跟踪的
 `tmp/` 下（probe_action_states、probe_set_ftue），复查这些状态时直接用。
 改存档 JSON 别用外部脚本——SaveIO 有 checksum，手改会触发 .bak 回退（本轮踩过）。
+
+## D-11 · PRD 尾项清零：音频落地 + OQ-3 风云榜 + D-2 收尾（2026-08-18）
+
+M5 遗留中不依赖真机/账号的三件全部完成：
+
+- **音频（9.1 清单全量）**：`tools/gen_audio_assets.py` 纯标准库合成 14 个音效
+  + 2 首 BGM（大厅暖四和弦 / 牌桌暗 Dm 声场，事件绕回式渲染保证循环无缝），
+  ffmpeg 转 OGG 落 `assets/audio/{sfx,bgm}/`。全自制无外部采样，licenses.md
+  已登记。改音色重跑脚本后必须 `--import`。本机 ffmpeg 无 libvorbis，用内建
+  实验版 vorbis + 160k 码率（MP3 不可用：编码器延迟会破 BGM 循环点）。
+  收池音口径修正：`chips_collect` 始终播，英雄获胜再按 ≥100BB 叠
+  `win_small`/`win_big`（此前 win_small 从未被触发）。
+- **OQ-3 本桌风云榜（R-6.3.2，按 PRD 建议倾向「加」落地）**：
+  `stats.ai_records`（AI 角色名 → {profit, hands}，名字池有限故有界）由
+  `_post_hand_bookkeeping` 从 HandEnded 分座位 net 累计（守住 R-11.2.1 事件流
+  唯一入口）；排行榜页新增混排区块，玩家行金色高亮，取盈利前 8。
+  轮换离桌的 AI 战绩保留（「常驻角色」口径）。文案键 `leaderboard_table_stars` 等 3 个。
+- **D-2 快照收尾**：见 D-2 追记。
+
+验证：GUT 72 用例全绿（新增 1 集成用例）；11 场景冒烟；音频探针
+（tmp/probe_audio.gd）16 流全载入；风云榜截图目验（tmp/probe_leaderboard）。
+M5 仍剩真机导出、性能真机验证、商店上传——均需实体设备/账号。
 
 ### D-10 补：牌桌重叠修复 + 加注面板照 mockup 04 重构（2026-08-18）
 

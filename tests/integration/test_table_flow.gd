@@ -98,3 +98,44 @@ func test_snapshot_written_during_hand() -> void:
 			controller._on_hero_action(
 				BettingEngine.default_timeout_action(controller._pending_legal))
 	assert_true(verified, "牌局进行中能读到可恢复的快照")
+
+
+func test_resume_restores_ai_profiles_without_resample() -> void:
+	# D-2 收尾：AI 实例抖动参数随快照 wrapper 保存，恢复时原样取回（不重采样）
+	PlayerData.clear_snapshot()
+	PlayerData.balance = maxi(PlayerData.balance, 100000)
+	SceneRouter.params = {"table_id": "rookie", "buy_in": 5000, "auto_topup": false}
+	var packed: PackedScene = load("res://game/scenes/table/table_scene.tscn")
+	var scene: Control = packed.instantiate()
+	add_child(scene)
+	await wait_frames(10)
+	var controller: TableController = scene.get_node("TableController")
+	var original_profiles: Dictionary = {}
+	var wrapper: Dictionary = {}
+	var deadline := Time.get_ticks_msec() + 30000
+	while wrapper.is_empty() and Time.get_ticks_msec() < deadline:
+		await wait_frames(2)
+		if controller.engine.state.phase >= TableState.PHASE_BET_PREFLOP \
+			and controller.engine.state.phase <= TableState.PHASE_BET_RIVER:
+			wrapper = PlayerData.read_snapshot()
+			original_profiles = controller._seat_profiles.duplicate(true)
+		if controller._awaiting_hero:
+			controller._on_hero_action(
+				BettingEngine.default_timeout_action(controller._pending_legal))
+	scene.free()  # 先下桌，避免两个控制器同时写快照
+	assert_false(wrapper.is_empty(), "拿到进行中的快照 wrapper")
+	assert_true(wrapper.has("seat_profiles"), "wrapper 含 AI 实例参数（D-2）")
+
+	SceneRouter.params = {"resume": wrapper}
+	var scene2: Control = packed.instantiate()
+	add_child_autofree(scene2)
+	await wait_frames(10)
+	var resumed: TableController = scene2.get_node("TableController")
+	for seat in original_profiles:
+		assert_true(resumed._seat_profiles.has(seat), "座位 %d 档案已恢复" % seat)
+		for key in ["aggression", "bluff_freq", "call_looseness"]:
+			assert_almost_eq(
+				float(resumed._seat_profiles[seat][key]),
+				float(original_profiles[seat][key]), 0.0001,
+				"座位 %d 的 %s 与中断前一致（未重采样）" % [seat, key])
+	PlayerData.clear_snapshot()

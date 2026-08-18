@@ -160,6 +160,9 @@ leaderboard_longest_streak,Longest Streak,最长连胜
 leaderboard_total_profit,Total Profit,总盈利
 leaderboard_hand_types,Hand Type Wins,牌型获胜
 leaderboard_hand_types_empty,No wins recorded yet,还没有获胜记录
+leaderboard_table_stars,Table Legends,本桌风云榜
+leaderboard_stars_hands,{n} hands,{n} 手
+leaderboard_stars_empty,Play a few hands and the table regulars will show up here.,打几手牌，这里就会出现本桌常客的战绩。
 shop_title,Shop,商店
 shop_avatars,Avatars,头像
 shop_card_backs,Backs,卡背

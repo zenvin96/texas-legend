@@ -37,6 +37,7 @@ const STATS_DEFAULTS := {
 	"sessions_count": 0,
 	"total_play_seconds": 0,
 	"peak_balance": 0,  # 最高资产（R-6.3.1 本地排行榜）
+	"ai_records": {},  # OQ-3 本桌风云榜：AI 角色名 -> {profit, hands}
 }
 
 var balance: int = 0
@@ -353,6 +354,19 @@ func record_hand(hero_seat: int, events: Array, bb: int, table_level_id: String)
 func _bump_bucket(stat_key: String, bucket: String, delta: int) -> void:
 	var d: Dictionary = stats[stat_key]
 	d[bucket] = int(d.get(bucket, 0)) + delta
+
+
+## 本桌风云榜（OQ-3）：常驻 AI 角色的累计战绩，与玩家纪录混排展示（R-6.3.2）。
+## 同样只由引擎事件流驱动（HandEnded 的分座位 net）；名字池有限，字典有界。
+## 调用方紧接着会走 record_hand → add_xp → save_profile，此处不重复落盘。
+func record_ai_results(rows: Array) -> void:
+	var records: Dictionary = stats["ai_records"]
+	for row: Dictionary in rows:
+		var ai_name := String(row["name"])
+		var rec: Dictionary = records.get(ai_name, {"profit": 0, "hands": 0})
+		rec["profit"] = int(rec["profit"]) + int(row["net"])
+		rec["hands"] = int(rec["hands"]) + 1
+		records[ai_name] = rec
 
 
 ## 离桌时由 TableController 调用；空手数的会话不覆盖上次有效记录

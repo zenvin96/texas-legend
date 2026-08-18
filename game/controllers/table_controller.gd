@@ -161,15 +161,21 @@ func _setup_resume(snapshot_wrapper: Dictionary) -> void:
 	_connect_progress_toasts()
 	engine = TableEngine.from_snapshot(snapshot_wrapper["snapshot"])
 	engine.event_sink = _on_engine_event
-	# AI 档案按原型重建（个体抖动重新采样——策略参数轻微变化可接受，登记于 docs/dev-notes.md）
-	var used_names: Array = []
+	# AI 实例参数优先从快照 wrapper 恢复（D-2 收尾）：既保住 ±10% 个体抖动，
+	# 也不再消耗恢复后的 rng_ai 流。旧档无此字段时按原型重采样兜底。
+	var saved_profiles: Dictionary = snapshot_wrapper.get("seat_profiles", {})
+	var saved_avatars: Dictionary = snapshot_wrapper.get("seat_avatars", {})
 	for i in range(6):
 		var s := engine.state.seats[i]
-		if s.occupied and s.is_ai:
+		if not (s.occupied and s.is_ai):
+			continue
+		if saved_profiles.has(str(i)):  # JSON 往返后座位键是字符串
+			_seat_profiles[i] = saved_profiles[str(i)]
+			_seat_avatars[i] = String(saved_avatars.get(str(i), "avatar_01"))
+		else:
 			var base: Dictionary = GameData.ai_profiles()["archetypes"][s.ai_profile_id]
 			_seat_profiles[i] = AIPolicy.instantiate_profile(base, engine.rng_ai)
 			_seat_avatars[i] = "avatar_01"
-			used_names.append(s.player_name)
 	_after_engine_ready()
 	_fast_forward_visuals()
 	view.show_toast(tr("table_resumed"))
@@ -382,10 +388,17 @@ func _step_pot_awarded(event: Dictionary) -> float:
 			seat_ui.show_bubble("+" + GameData.format_chips(int(share["amount"])))
 	_refresh_chips()
 	var motion_duration := view.animate_pot_award(event["shares"])
+	# 9.1 两档获胜音：收池音始终播；英雄获胜再按池大小叠 win_small/win_big
 	var big: bool = int(event["amount"]) >= 100 * engine.state.bb_amount
-	AudioManager.play_sfx("win_big" if big else "chips_collect")
-	if big and event["shares"].size() > 0 and int(event["shares"][0]["seat"]) == hero_seat:
-		AudioManager.haptic("heavy")
+	AudioManager.play_sfx("chips_collect")
+	var hero_won := false
+	for share: Dictionary in event["shares"]:
+		if int(share["seat"]) == hero_seat:
+			hero_won = true
+	if hero_won:
+		AudioManager.play_sfx("win_big" if big else "win_small")
+		if big:
+			AudioManager.haptic("heavy")  # 9.2：赢下大池 = 重触觉
 	return maxf(0.7, motion_duration)
 
 
@@ -564,6 +577,13 @@ func _post_hand_bookkeeping(summary: Dictionary) -> void:
 	var hero_rank: Dictionary = summary["showdown_ranks"].get(str(hero_seat), {})
 	if not hero_rank.is_empty():
 		_session["best_category"] = maxi(int(_session["best_category"]), int(hero_rank["category"]))
+	# 风云榜（OQ-3）：AI 座位的本手盈亏按角色名累计
+	var ai_rows: Array = []
+	for i in range(1, 6):
+		var s := engine.state.seats[i]
+		if s.occupied and s.is_ai and summary["net"].has(str(i)):
+			ai_rows.append({"name": s.player_name, "net": int(summary["net"][str(i)])})
+	PlayerData.record_ai_results(ai_rows)
 	PlayerData.record_hand(
 		hero_seat, engine.hand_events, engine.state.bb_amount, engine.state.table_level_id)
 	PlayerData.append_history(_build_history_record(summary))
@@ -864,6 +884,9 @@ func _persist_snapshot() -> void:
 		"save_version": 1,  # R-10.4.2
 		"table_id": engine.state.table_level_id,
 		"auto_topup": _auto_topup,
+		# AI 实例抖动参数与头像随快照保存（D-2）：恢复时不再重采样
+		"seat_profiles": _seat_profiles,
+		"seat_avatars": _seat_avatars,
 		"session": {
 			"invested": _session["invested"],
 			"hands": _session["hands"],
