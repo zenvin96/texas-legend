@@ -19,6 +19,7 @@ const DEFAULTS := {
 	"keep_screen_on": true,  # R-15.5 默认开
 	"text_scale": 1.0,  # 正文字号两档：1.0 / 1.15
 	"ftue_seen": false,  # 7.6 首次进桌引导
+	"welcome_seen": false,  # 首启欢迎页（mockup 01 onboarding）
 	"show_hand_hint": true,  # R-7.5.1 实时最佳牌型提示（可关）
 	"show_winner_highlight": true,  # R-7.5.2 获胜高亮播报（可关）
 }

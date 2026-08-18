@@ -82,10 +82,15 @@ func _on_notice_dismissed() -> void:
 
 func _route_after_notice() -> void:
 	var snapshot := PlayerData.read_snapshot()
-	if snapshot.is_empty():
-		SceneRouter.goto("lobby")
-	else:
+	if not snapshot.is_empty():
 		_show_resume_prompt(snapshot)
+		return
+	# 首启欢迎页（mockup 01）：没打过牌且没看过欢迎页才出现
+	if not bool(SettingsManager.get_value("welcome_seen")) \
+			and int(PlayerData.stats.get("hands_played", 0)) == 0:
+		SceneRouter.goto("welcome")
+		return
+	SceneRouter.goto("lobby")
 
 
 ## 未打完的一手（R-3.9.2 快照）：询问继续或放弃。

@@ -14,6 +14,7 @@ var _bb := 100
 var _pot := 0
 var _my_stack := 0
 
+var _buttons_row: HBoxContainer
 var _fold_btn: Button
 var _check_call_btn: Button
 var _raise_btn: Button
@@ -23,6 +24,9 @@ var _amount_label: Label
 var _detail_label: Label
 var _confirm_panel: PanelContainer
 var _confirm_label: Label
+var _confirm_note: PanelContainer
+var _confirm_note_label: Label
+var _confirm_yes: Button
 var _confirm_action: Dictionary = {}
 ## 预选（R-7.3.4）："" / check_fold / call_any / check
 var preselect: String = ""
@@ -39,6 +43,7 @@ func _ready() -> void:
 	buttons.size = Vector2(1020, Palette.ACTION_BUTTON_H)
 	buttons.add_theme_constant_override("separation", 14)
 	add_child(buttons)
+	_buttons_row = buttons
 
 	_fold_btn = _make_button(tr("table_action_fold"), "danger")
 	_fold_btn.pressed.connect(_on_fold)
@@ -103,7 +108,9 @@ func _build_raise_panel() -> void:
 		["table_raise_three_quarter", "threequarter"], ["table_raise_pot", "pot"],
 		["table_raise_allin", "allin"],
 	]:
-		var b := GoldButton.make(tr(entry[0]), "ghost", UIScale.LABEL)
+		# All-in 档位红点染（mockup presetRow：最后一档是唯一的红档）
+		var b := GoldButton.make(
+			tr(entry[0]), "danger" if entry[1] == "allin" else "ghost", UIScale.LABEL)
 		b.custom_minimum_size = Vector2(210, Palette.PRESET_BUTTON_H)  # 42px 设计高（Spec §3）
 		b.pressed.connect(_on_quick.bind(entry[1]))
 		quick.add_child(b)
@@ -143,38 +150,58 @@ func _build_raise_panel() -> void:
 
 
 func _build_confirm_panel() -> void:
-	# 二次确认弹层（R-7.3.5：All-in / 免费过牌时弃牌）
+	# 二次确认卡（R-7.3.5 / mockup 04「All-in confirm」）：标题 + 红点染风险注
+	# + 返回（中性）与红渐变确认键——唯一的破坏性主按钮
 	_confirm_panel = PanelContainer.new()
-	_confirm_panel.position = Vector2(140, 40)
-	_confirm_panel.size = Vector2(760, 300)
+	_confirm_panel.position = Vector2(20, -160)
+	_confirm_panel.size = Vector2(1000, 560)
+	var box: StyleBox = PokerStyle.glass(Palette.RADIUS_FEATURE)
+	box.set_content_margin_all(40)
+	_confirm_panel.add_theme_stylebox_override("panel", box)
 	add_child(_confirm_panel)
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 16)
+	vbox.add_theme_constant_override("separation", 22)
 	_confirm_panel.add_child(vbox)
 	_confirm_label = Label.new()
-	_confirm_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_confirm_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_confirm_label.add_theme_font_override("font", PokerType.strong())
 	_confirm_label.add_theme_font_size_override("font_size", UIScale.s(UIScale.HEAD))
 	vbox.add_child(_confirm_label)
+
+	_confirm_note = PanelContainer.new()
+	var note_box := PokerStyle.inset(Palette.RADIUS_PLATE, Color(Palette.DANGER, 0.10))
+	note_box.border_color = Color(Palette.DANGER, 0.30)
+	note_box.set_border_width_all(Palette.HAIRLINE_W)
+	note_box.set_content_margin_all(26)
+	_confirm_note.add_theme_stylebox_override("panel", note_box)
+	_confirm_note_label = PokerStyle.body_label("", UIScale.LABEL, Color("#F2A0A2"))
+	_confirm_note_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_confirm_note.add_child(_confirm_note_label)
+	vbox.add_child(_confirm_note)
+
 	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 20)
 	vbox.add_child(row)
-	var no := GoldButton.make(tr("common_cancel"), "ghost", UIScale.HEAD)
-	no.custom_minimum_size = Vector2(300, 88)
-	no.pressed.connect(func() -> void: _confirm_panel.visible = false)
+	var no := GoldButton.make(tr("common_back"), "green", UIScale.HEAD)
+	no.custom_minimum_size = Vector2(0, Palette.ACTION_BUTTON_H)
+	no.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	no.pressed.connect(func() -> void:
+		_confirm_panel.visible = false
+		_buttons_row.visible = true)
 	row.add_child(no)
-	var yes := GoldButton.make(tr("common_confirm"), "danger", UIScale.HEAD)
-	yes.custom_minimum_size = Vector2(300, 88)
-	yes.pressed.connect(_on_confirmed)
-	row.add_child(yes)
+	_confirm_yes = GoldButton.make(tr("common_confirm"), "danger_fill", UIScale.HEAD)
+	_confirm_yes.custom_minimum_size = Vector2(0, Palette.ACTION_BUTTON_H)
+	_confirm_yes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_confirm_yes.size_flags_stretch_ratio = 1.5
+	_confirm_yes.pressed.connect(_on_confirmed)
+	row.add_child(_confirm_yes)
 	_confirm_panel.visible = false
 
 
 func _build_preselect_row() -> void:
 	var row := HBoxContainer.new()
-	# 预选按钮 88 高、纵向居中，行位置留够高度才不会压到下方的三键行
-	row.position = Vector2(10, 200)
+	# 预选行落在放灰三键上方（mockup 04：presetRow 在 ButtonRow 之上），互不遮叠
+	row.position = Vector2(10, 56)
 	row.size = Vector2(1020, 88)
 	row.add_theme_constant_override("separation", 20)
 	add_child(row)
@@ -203,6 +230,8 @@ func show_actions(legal: Dictionary, pot: int, bb: int, my_stack: int) -> void:
 	_bb = bb
 	_my_stack = my_stack
 	_set_preselect_visible(false)
+	_restore_button_variants()
+	_buttons_row.visible = true
 	_fold_btn.disabled = false
 	if legal["can_check"]:
 		_check_call_btn.text = tr("table_action_check")
@@ -236,13 +265,28 @@ func hide_actions() -> void:
 	_confirm_panel.visible = false
 
 
-## 非我行动时显示预选（R-7.3.4）
+## 非我行动时显示预选（R-7.3.4）+ 三键原位置放灰（mockup 04「Not your turn」：
+## 按钮不挪窝只失活，肌肉记忆不被打乱）
 func show_preselect(facing_bet: bool) -> void:
 	hide_actions()
 	_set_preselect_visible(true)
 	_pre_check_fold.visible = true
 	_pre_check.visible = not facing_bet
 	_pre_call_any.visible = true
+	_buttons_row.visible = true
+	for btn: Button in [_fold_btn, _check_call_btn, _raise_btn]:
+		btn.visible = true
+		btn.disabled = true
+		PokerStyle.apply_button(btn, "ghost")
+	_fold_btn.text = tr("table_action_fold")
+	_check_call_btn.text = tr("table_action_call") if facing_bet else tr("table_action_check")
+	_raise_btn.text = tr("table_action_raise") if facing_bet else tr("table_action_bet")
+
+
+func _restore_button_variants() -> void:
+	PokerStyle.apply_button(_fold_btn, "danger")
+	PokerStyle.apply_button(_check_call_btn, "green")
+	PokerStyle.apply_button(_raise_btn, "gold")
 
 
 ## 轮到英雄时消费预选：仍合法则返回动作，否则返回空
@@ -302,7 +346,9 @@ func _on_check_call() -> void:
 		_emit({"type": "check"})
 	elif _legal.get("can_call", false):
 		if _legal.get("call_is_all_in", false):
-			_ask_confirm(tr("table_confirm_allin"), {"type": "call"})
+			_ask_confirm(tr("table_confirm_allin"), {"type": "call"},
+				tr("table_allin_note").format({"amount": GameData.format_chips(_my_stack)}),
+				"%s %s" % [tr("table_raise_allin"), GameData.format_chips(_my_stack)])
 			return
 		_emit({"type": "call"})
 
@@ -382,14 +428,25 @@ func _on_confirm_raise() -> void:
 	var action := {"type": "bet" if _legal.get("can_bet", false) else "raise", "amount": v}
 	_raise_panel.visible = false
 	if v >= _max_amount():
-		_ask_confirm(tr("table_confirm_allin"), action)  # R-7.3.5 All-in 二次确认
+		# R-7.3.5 All-in 二次确认（mockup 04：风险注 + 金额上按钮）
+		_ask_confirm(tr("table_confirm_allin"), action,
+			tr("table_allin_note").format({"amount": GameData.format_chips(_my_stack)}),
+			"%s %s" % [tr("table_raise_allin"), GameData.format_chips(_my_stack)])
 		return
 	_emit(action)
 
 
-func _ask_confirm(text: String, action: Dictionary) -> void:
+## note 非空时显示红点染风险注；yes_text 非空时替换确认键文案（如「All-in 214」）
+func _ask_confirm(
+	text: String, action: Dictionary, note: String = "", yes_text: String = ""
+) -> void:
 	_confirm_label.text = text
+	_confirm_note.visible = note != ""
+	_confirm_note_label.text = note
+	_confirm_yes.text = yes_text if yes_text != "" else tr("common_confirm")
 	_confirm_action = action
+	# 确认卡独占行动区（mockup 04 卡 3）：底下的三键先收起来，取消时再回来
+	_buttons_row.visible = false
 	_confirm_panel.visible = true
 
 

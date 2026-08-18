@@ -179,3 +179,49 @@ mockup 原值 1:1 收紧：
 羽化叠成 2–3px 光晕；③ 调试窗口 540 宽（0.5×）时全部线条再落半像素（真机无此层）。
 修法：撤 border_blend；渐变盒有描边时不再画 AA 裙边。放大取证与验证见
 scratchpad zoom_* 截图流程——以后查边缘质量就用「1080 截图 + PIL 裁剪放大」。
+
+## D-10 · 「Poker App UIUX」v2 mockup 落地（2026-08-18）
+
+设计源：claude.ai/design「Poker App UIUX.dc.html」（9 大区的 v2 全量稿；v1 三屏稿
+与 Godot Handoff Spec 已在 D-9 落地）。本轮把 v2 中适用于单机产品的界面全部实现，
+真钱专属面（充提现/锦标赛/俱乐部/断线重连）按 PRD 2.3 Out of Scope 不做。
+
+落点映射（mockup 区 → 代码）：
+
+- **02 Home（one-tap play）→ `game/scenes/lobby.gd` 重写**：问候头（金渐变头像
+  tile + 「欢迎回来」+ 上次战绩副行 + 余额药丸）→ 「继续上局/为你推荐」主卡
+  （emerald 渐变 + 金 22% 边；主 CTA 一步进桌 = 默认 100BB 直接入座，⇅ 方块开
+  买入弹窗）→ 行列表（每日奖励行 + 全部桌型行，锁定行降透明 + 解锁进度）。
+  上次会话数据源：`PlayerData.last_session`（新增，离桌时由 TableController 写入，
+  空手数会话不覆盖）。大厅品牌大字下场——品牌只留启动页。
+- **07 手牌历史 + 09 空态 → `game/scenes/history.gd` 重写**：顶部 3 块统计 tile
+  （净胜/手数/胜手率，口径 = 载入的 ≤100 手）；最新一手展开卡（金发丝边 +
+  底牌|公共牌 + 逐街回溯 + 金点染回放 CTA）；其余为紧凑行（整行点按 = 回放）。
+  逐街回溯的数据：history 记录新增 `street_actions` 字段
+  （[street, seat, action, bet_to, paid]，`_build_history_record` 写入）；旧档无此
+  字段时展开卡自动省略回溯段。行结果文案弃牌优先判（盲外弃牌 net=0，不能报「无盈亏」）。
+- **06 Profile → `game/scenes/profile.gd`**：身份卡改横排（金渐变头像 tile + 昵称
+  LineEdit flat + 等级/XP）；统计改 2×2 大数值 tile；新增「近期战绩」条形图
+  （最近 ≤14 手净胜，正=薄荷/负=红 55%，数据直接读 history）。分桌统计面板保留。
+- **04 行动状态 → `action_panel.gd` + `poker_style.gd`**：非我行动时三键原位放灰
+  （ghost + disabled，预选行上移到 y=56 与其共存）；All-in 二次确认改成卡片
+  （标题 + 红点染风险注「押上剩余 X」+ 返回/红渐变 All-in 键）——新增
+  `danger_fill` 按钮变体（#E5484D→#A82227 渐变，字 #FFF1F1，唯一的红实底）；
+  确认卡独占行动区（三键行暂藏，取消恢复）；快捷档 All-in 红点染。
+- **08 离桌确认 → `table_controller.gd:_show_leave_sheet`**：替换掉全项目最后一个
+  原生 ConfirmationDialog。先亮战绩（买入/带出/盈亏/手数 + 入座时长），再给
+  留下/离开双键；本手进行中附红警示（R-3.9.1 弃牌口径不变）。
+- **01 Onboarding → 新场景 `welcome.tscn/gd` + coach 卡**：首启（没打过牌 +
+  `welcome_seen=false`）主入口进欢迎页——一对 A、大标题、「发我第一手牌」
+  （最低档桌默认买入直接入座）与「我玩过」（置 ftue_seen，跳过教学）。
+  FTUE 从居中弹窗改为 mockup 的教练卡：行动区上方金边卡 + 步骤徽章 +
+  overline + 标题/正文，轻遮罩（0.25）不压暗全桌。
+
+有意偏离登记：Home 的 quick chips 过滤条不做（4 档桌无过滤场景）；顶栏铃铛不做
+（无通知系统）；mockup 的 9 人桌/横屏/紫色 MTT 主题维持 D-9 的偏离结论。
+
+其他：`TableLevelCard`（table_card.gd/tscn）随大厅改行列表下场删除；
+`SettingsManager.DEFAULTS` 新增 `welcome_seen`（新持久键必须进 DEFAULTS，
+否则下次加载被丢弃）。视觉自检探针（行动状态卡、ftue_seen 开关）在未跟踪的
+`tmp/` 下（probe_action_states、probe_set_ftue），复查这些状态时直接用。
+改存档 JSON 别用外部脚本——SaveIO 有 checksum，手改会触发 .bak 回退（本轮踩过）。

@@ -4,6 +4,7 @@ extends Node
 
 const SCENES := {
 	"main": "res://game/scenes/main.tscn",
+	"welcome": "res://game/scenes/welcome.tscn",
 	"lobby": "res://game/scenes/lobby.tscn",
 	"table": "res://game/scenes/table/table_scene.tscn",
 	"settings": "res://game/scenes/settings.tscn",

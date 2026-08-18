@@ -91,6 +91,9 @@ static func button_box_flat(variant: String, state: String) -> StyleBox:
 	# 金色主行动是唯一的渐变按钮（mockup：160deg #E3B23C→#B98A1E + 白 18% 边）
 	if variant == "gold":
 		return _gold_gradient_box(state)
+	# 红色实底渐变只给 All-in 最终确认（mockup 08：唯一的破坏性主按钮）
+	if variant == "danger_fill":
+		return _danger_gradient_box(state)
 	var bg := Palette.hairline(0.06)
 	var border := Palette.hairline(0.14)
 	var radius := Palette.RADIUS_BUTTON
@@ -153,6 +156,30 @@ static func _gold_gradient_box(state: String) -> GradientStyleBox:
 	return sb
 
 
+static func _danger_gradient_box(state: String) -> GradientStyleBox:
+	var from := Color("#E5484D")
+	var to := Color("#A82227")
+	var border := Palette.hairline(0.16)
+	match state:
+		"hover":
+			from = from.lightened(0.08)
+			to = to.lightened(0.08)
+		"pressed":
+			from = from.darkened(0.10)
+			to = to.darkened(0.10)
+		"disabled":
+			from = Color(from.darkened(0.42), 0.6)
+			to = Color(to.darkened(0.42), 0.6)
+			border = Palette.hairline(0.06)
+	var sb := GradientStyleBox.make(from, to, 160.0, Palette.RADIUS_BUTTON, border, BORDER)
+	sb.set_content_margin_all(0)
+	sb.content_margin_left = 20
+	sb.content_margin_right = 20
+	sb.content_margin_top = 10
+	sb.content_margin_bottom = 10
+	return sb
+
+
 ## 头像面：mockup 的板岩渐变圆角方块；英雄用金渐变（145deg），行动中转薄荷描边。
 static func avatar_box(size: float, active: bool = false, gold: bool = false) -> GradientStyleBox:
 	var from := Color("#E3B23C") if gold else Color("#9FB3C6")
@@ -169,6 +196,8 @@ static func button_font_color(variant: String) -> Color:
 			return INK
 		"danger":
 			return Palette.DANGER_TEXT
+		"danger_fill":
+			return Color("#FFF1F1")
 		"teal":
 			return Palette.MINT
 		_:

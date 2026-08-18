@@ -225,3 +225,52 @@ menu_topup,Top Up,补码
 menu_sfx,SFX,音效
 menu_vibration,Vibration,振动
 table_subtitle,Royal Table,皇家牌局
+home_welcome_back,"Welcome back, {name}","欢迎回来，{name}"
+home_last_session,Last {net} · {hands} hands,上次 {net} · {hands} 手
+home_continue,Pick up where you left off,接着上把继续
+home_recommended,Recommended for you,为你推荐
+home_play_now,Play Now,立即开局
+home_claimable,Ready,可领取
+home_claimed,Claimed,今日已领
+table_six_max,6-handed,6 人桌
+hist_recent_scope,Last {n} hands,近 {n} 手
+hist_stat_net,Net,净胜
+hist_stat_hands,Hands,手数
+hist_stat_winrate,Won,胜手率
+hist_street_pre,Pre,翻前
+hist_street_flop,Flop,翻牌
+hist_street_turn,Turn,转牌
+hist_street_river,River,河牌
+hist_you,You,你
+act_fold,folds,弃牌
+act_check,checks,过牌
+act_call,calls,跟注
+act_bet,bets,下注
+act_raise,raises to,加注到
+hist_result_won_sd,Won at showdown,摊牌获胜
+hist_result_won,Won uncontested,无人跟注获胜
+hist_result_lost_sd,Lost at showdown,摊牌落败
+hist_result_lost,Lost the hand,输掉本手
+hist_result_fold,Folded,弃牌离场
+hist_result_even,Break even,无盈亏
+hist_empty_title,No hands yet,还没有牌局
+hist_find_table,Find a table,去开一桌
+profile_recent,Recent results,近期战绩
+stats_current_streak,Current {n},当前连胜 {n}
+leave_title,Leave this table?,离开牌桌？
+leave_seated_for,Seated {duration},已入座 {duration}
+leave_bought_in,Bought in,累计买入
+leave_cash_out,Cashing out,当前带出
+leave_stay,Stay at the table,留在牌桌
+leave_confirm,Leave · cash out {amount},离开 · 带出 {amount}
+table_allin_note,This puts your remaining {amount} at risk.,这一注将押上你剩余的 {amount}。
+ftue_coach_overline,Coach · step {n} of {total},新手引导 · 第 {n} / {total} 步
+ftue_title_hole,Your hole cards,你的底牌
+ftue_title_community,The community cards,公共牌
+ftue_title_pot,The pot,底池
+ftue_title_actions,Your actions,行动按钮
+ftue_title_button,The dealer button,庄家钮
+welcome_headline,Learn the game at a real table,在真实牌桌上学会德州
+welcome_body,Start at the Rookie Table with practice chips — coached prompts walk you through your first hands.,从新手桌起步，教学提示会陪你打完最初几手；筹码只是练习币，输赢都无压力。
+welcome_deal,Deal my first hand,发我第一手牌
+welcome_skip,I've played before — skip,我玩过，直接进大厅

@@ -733,18 +733,100 @@ func _on_back_pressed() -> void:
 	if mode == MODE_REPLAY:
 		SceneRouter.goto("history")
 		return
+	_show_leave_sheet()
+
+
+## 离桌确认（mockup 08 Leave table）：先亮出本次战绩，再让玩家做决定。
+## 本手进行中时附红色警示（R-3.9.1：离桌 = 弃牌，投入留在底池）。
+func _show_leave_sheet() -> void:
 	var hero := engine.state.seats[hero_seat]
-	if hero.is_live() and engine.state.phase != TableState.PHASE_HAND_END:
-		# R-3.9.1：本手进行中离桌 = 弃牌，投入留在底池
-		var confirm := ConfirmationDialog.new()
-		confirm.dialog_text = tr("table_confirm_leave_mid_hand")
-		view.add_child(confirm)
-		confirm.confirmed.connect(func() -> void:
+	var mid_hand := hero.is_live() and engine.state.phase != TableState.PHASE_HAND_END
+	var stack := hero.stack
+	var invested := int(_session["invested"])
+	var duration := int(_session.get("prior_elapsed", 0)) \
+		+ (Time.get_ticks_msec() - int(_session["started_msec"])) / 1000
+
+	var parts := PokerStyle.modal(view, Vector2(940, 1150 if mid_hand else 1020), true)
+	var overlay: Control = parts[0]
+	var panel: PanelContainer = parts[1]
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 20)
+	panel.add_child(vbox)
+
+	var title := PokerStyle.title_label(tr("leave_title"), UIScale.TITLE)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	vbox.add_child(title)
+	vbox.add_child(PokerStyle.body_label(
+		tr("leave_seated_for").format({"duration": _format_duration(duration)}),
+		UIScale.LABEL, PokerStyle.IVORY_DIM))
+
+	# 战绩行组：无边框内嵌面堆叠，行间 1px 缝（mockup leaveSummary）
+	var rows_box := VBoxContainer.new()
+	rows_box.add_theme_constant_override("separation", 3)
+	vbox.add_child(rows_box)
+	var net := stack - invested
+	var net_text := StatRow.signed(net)
+	for entry: Array in [
+		[tr("leave_bought_in"), GameData.format_chips_exact(invested), Palette.TEXT],
+		[tr("leave_cash_out"), GameData.format_chips_exact(stack), Palette.TEXT],
+		[tr("session_net"), net_text[0], net_text[1]],
+		[tr("session_hands"), str(int(_session["hands"])), Palette.TEXT],
+	]:
+		rows_box.add_child(_leave_sheet_row(String(entry[0]), String(entry[1]), entry[2]))
+
+	if mid_hand:
+		var warn := PanelContainer.new()
+		var warn_box := PokerStyle.inset(Palette.RADIUS_PLATE, Color(Palette.DANGER, 0.10))
+		warn_box.border_color = Color(Palette.DANGER, 0.30)
+		warn_box.set_border_width_all(Palette.HAIRLINE_W)
+		warn_box.set_content_margin_all(24)
+		warn.add_theme_stylebox_override("panel", warn_box)
+		var warn_label := PokerStyle.body_label(
+			tr("table_confirm_leave_mid_hand"), UIScale.LABEL, Color("#F2A0A2"))
+		warn_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		warn.add_child(warn_label)
+		vbox.add_child(warn)
+
+	var stay := GoldButton.make(tr("leave_stay"), "green", UIScale.HEAD)
+	stay.custom_minimum_size = Vector2(0, Palette.ACTION_BUTTON_H)
+	stay.pressed.connect(overlay.queue_free)
+	vbox.add_child(stay)
+
+	# 已投入本手底池的筹码不在 stack 里，midhand 离桌自然不退回（R-3.9.1）
+	var leave := GoldButton.make(
+		tr("leave_confirm").format({"amount": GameData.format_chips(stack)}),
+		"danger", UIScale.HEAD)
+	leave.custom_minimum_size = Vector2(0, Palette.ACTION_BUTTON_H)
+	leave.pressed.connect(func() -> void:
+		overlay.queue_free()
+		if mid_hand:
 			engine.leave_mid_hand(hero_seat)
-			_leave_table())
-		confirm.popup_centered()
-		return
-	_leave_table()
+		_leave_table())
+	vbox.add_child(leave)
+
+
+func _leave_sheet_row(key_text: String, value_text: String, value_color: Color) -> Control:
+	var row := PanelContainer.new()
+	var box := PokerStyle.inset(Palette.RADIUS_PLATE)
+	box.content_margin_left = 32
+	box.content_margin_right = 32
+	box.content_margin_top = 22
+	box.content_margin_bottom = 22
+	row.add_theme_stylebox_override("panel", box)
+	var line := HBoxContainer.new()
+	row.add_child(line)
+	var key_label := PokerStyle.body_label(key_text, UIScale.LABEL, PokerStyle.IVORY_DIM)
+	key_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.add_child(key_label)
+	line.add_child(PokerStyle.body_label(
+		value_text, UIScale.BODY, value_color, PokerType.numeric()))
+	return row
+
+
+func _format_duration(seconds: int) -> String:
+	if seconds >= 3600:
+		return "%dh %02dm" % [seconds / 3600, (seconds % 3600) / 60]
+	return "%dm" % maxi(seconds / 60, 1)
 
 
 func _leave_table() -> void:
@@ -936,44 +1018,98 @@ func _throw_emote(item_id: String, icon: String) -> void:
 ## —— FTUE（7.6）——
 
 
+## 教练卡（mockup 01 coached hand）：金发丝边卡片悬在行动区上方，
+## 步骤徽章 + overline + 标题 + 正文；不压暗整桌，只挡误触。
 func _maybe_show_ftue() -> void:
 	if bool(SettingsManager.get_value("ftue_seen")):
 		return
-	var parts := PokerStyle.modal(view, Vector2(940, 460))
-	var overlay: Control = parts[0]
-	var panel: PanelContainer = parts[1]
+	var overlay := Control.new()
+	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	view.add_child(overlay)
+	var scrim := ColorRect.new()
+	scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	scrim.color = Color(0, 0, 0, 0.25)
+	overlay.add_child(scrim)
+	var blocker := Button.new()
+	blocker.flat = true
+	blocker.set_anchors_preset(Control.PRESET_FULL_RECT)
+	PokerStyle.apply_button(blocker, "plain")
+	overlay.add_child(blocker)
+
+	var panel := PanelContainer.new()
+	var box: StyleBox = PokerStyle.glass(Palette.RADIUS_FEATURE, Color(Palette.GOLD, 0.32))
+	box.set_content_margin_all(40)
+	panel.add_theme_stylebox_override("panel", box)
+	panel.position = Vector2(44, 1290)
+	panel.size = Vector2(992, 560)
+	overlay.add_child(panel)
+
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 20)
+	vbox.add_theme_constant_override("separation", 16)
 	panel.add_child(vbox)
-	var label := PokerStyle.body_label("", UIScale.HEAD, PokerStyle.IVORY)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 20)
+	vbox.add_child(head)
+	var badge := PanelContainer.new()
+	var badge_box := StyleBoxFlat.new()
+	badge_box.bg_color = Palette.GOLD
+	badge_box.set_corner_radius_all(22)
+	badge_box.anti_aliasing = true
+	badge.add_theme_stylebox_override("panel", badge_box)
+	badge.custom_minimum_size = Vector2(66, 66)
+	var badge_label := PokerStyle.body_label("1", UIScale.LABEL, Palette.INK, PokerType.numeric())
+	badge_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	badge.add_child(badge_label)
+	head.add_child(badge)
+	var overline := PokerStyle.overline_label("", Palette.GOLD)
+	head.add_child(overline)
+
+	var title := PokerStyle.body_label("", UIScale.HEAD, PokerStyle.IVORY)
+	vbox.add_child(title)
+	var label := PokerStyle.body_label("", UIScale.LABEL, Color("#9FB0A9"))
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	vbox.add_child(label)
+
 	var btn_row := HBoxContainer.new()
-	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	btn_row.alignment = BoxContainer.ALIGNMENT_END
 	btn_row.add_theme_constant_override("separation", 20)
 	vbox.add_child(btn_row)
 	# 整体可跳过（7.6）
-	var skip := GoldButton.make(tr("ftue_skip"), "ghost", UIScale.HEAD)
-	skip.custom_minimum_size = Vector2(300, 96)
+	var skip := GoldButton.make(tr("ftue_skip"), "ghost", UIScale.BODY)
+	skip.custom_minimum_size = Vector2(280, 112)
 	btn_row.add_child(skip)
-	var next := GoldButton.make(tr("ftue_next"), "gold", UIScale.HEAD)
-	next.custom_minimum_size = Vector2(320, 96)
+	var next := GoldButton.make(tr("ftue_next"), "gold", UIScale.BODY)
+	next.custom_minimum_size = Vector2(320, 112)
 	btn_row.add_child(next)
 	skip.pressed.connect(func() -> void:
 		overlay.queue_free()
 		SettingsManager.set_value("ftue_seen", true))
-	var steps := ["ftue_step_hole", "ftue_step_community", "ftue_step_pot", "ftue_step_actions", "ftue_step_button"]
+
+	var steps := [
+		["ftue_title_hole", "ftue_step_hole"],
+		["ftue_title_community", "ftue_step_community"],
+		["ftue_title_pot", "ftue_step_pot"],
+		["ftue_title_actions", "ftue_step_actions"],
+		["ftue_title_button", "ftue_step_button"],
+	]
 	var index := [0]
-	label.text = tr(steps[0])
+	var apply_step := func() -> void:
+		var i: int = index[0]
+		badge_label.text = str(i + 1)
+		overline.text = tr("ftue_coach_overline").format({"n": i + 1, "total": steps.size()})
+		title.text = tr(String(steps[i][0]))
+		label.text = tr(String(steps[i][1]))
+	apply_step.call()
 	next.pressed.connect(func() -> void:
 		index[0] += 1
 		if index[0] >= steps.size():
 			overlay.queue_free()
 			SettingsManager.set_value("ftue_seen", true)
 		else:
-			label.text = tr(steps[index[0]]))
+			apply_step.call())
 
 
 ## —— 回放（R-8.3：复用牌桌场景，倍速与单步）——
