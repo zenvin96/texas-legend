@@ -55,6 +55,5 @@ locale/translations=PackedStringArray("res://locale/strings.en.translation", "re
 
 renderer/rendering_method="mobile"
 textures/vram_compression/import_etc2_astc=true
-environment/defaults/default_clear_color=Color(0.0275, 0.0353, 0.0512, 1)
-; 自绘多边形/圆弧（渐变盒、倒计时弧、筹码）的几何边缘 AA 兜底；真机可 A/B 到 4×
 anti_aliasing/quality/msaa_2d=1
+environment/defaults/default_clear_color=Color(0.0275, 0.0353, 0.0512, 1)

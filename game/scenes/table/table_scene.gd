@@ -10,38 +10,40 @@ signal menu_pressed
 
 const Motion := preload("res://game/ui/poker_motion.gd")
 
-## 程序桌面的落位（基准 1080×2340）：上方留顶栏、下方留行动区，
-## 左右贴 Spec §3 的 6px 设计留白。
-const TABLE_RECT := Rect2(Palette.TABLE_PAD, 230, 1080 - Palette.TABLE_PAD * 2, 1590)
+## —— 整屏构图（阶段4，从 CSS mockup 逐项换算，不再沿用旧「55/15/30」骨架）——
+## mockup 的牌桌区 = 顶栏以下、行动区以上（region y 150..1900，x 22..1058）；
+## 呢面在 region 内缩 34/4/96 设计 px（×2.769）；席位/底池/公共牌按 region 百分比落位。
+const TABLE_RECT := Rect2(33, 244, 1014, 1390)
 
-## AI 座位（引擎座位 1..5）的弧形排位（基准 1080×2340）。
-## SeatUI 加宽到 250 后这里按「原中心点不变」左移了 15px，座位间与屏幕边界都仍不重叠。
+## AI 座位（引擎座位 1..5）：mockup 五席百分比 (12,58)(20,26)(50,13)(80,26)(88,58)，
+## 换算成 region 像素中心后，减去 SeatUI 的视觉锚点 (125,110)（头像+名牌的重心）。
 const SEAT_POSITIONS := {
-	1: Vector2(30, 676),
-	2: Vector2(95, 300),
-	3: Vector2(415, 250),
-	4: Vector2(735, 300),
-	5: Vector2(800, 676),
+	1: Vector2(21, 1055),
+	2: Vector2(104, 495),
+	3: Vector2(415, 268),
+	4: Vector2(726, 495),
+	5: Vector2(809, 1055),
 }
 
-## 公共牌 5 张一排，居中摆放
+## 公共牌 5 张一排，牌桌中带（mockup board 中心在 region 44% 高度）
 const COMMUNITY_CARD_SIZE := Vector2(150, 210)
 const COMMUNITY_SEP := 14
 const COMMUNITY_POS := Vector2(
-	(1080.0 - (COMMUNITY_CARD_SIZE.x * 5 + COMMUNITY_SEP * 4)) / 2.0, 1000)
+	(1080.0 - (COMMUNITY_CARD_SIZE.x * 5 + COMMUNITY_SEP * 4)) / 2.0, 845)
 
 const HERO_CARD_SIZE := Vector2(230, 322)
 const HERO_CARDS_SEP := 20
 const HERO_CARDS_POS := Vector2(
-	(1080.0 - (HERO_CARD_SIZE.x * 2 + HERO_CARDS_SEP)) / 2.0, 1344)
-## 英雄用 mockup 的横向药丸形态（SeatUI.hero_mode）
-const HERO_SEAT_POS := Vector2((1080.0 - SeatUI.HERO_W) / 2.0, 1712)
+	(1080.0 - (HERO_CARD_SIZE.x * 2 + HERO_CARDS_SEP)) / 2.0, 1380)
+## 英雄药丸落在呢面下沿与行动区之间的过渡带（mockup hero strip）
+const HERO_SEAT_POS := Vector2((1080.0 - SeatUI.HERO_W) / 2.0, 1729)
+## 行动区改锚定屏幕底部（见 _build_hero_zone），此常量只表达设计位
 const ACTION_PANEL_POS := Vector2(20, 1900)
 ## 提示条落点：英雄席位下方、预选行上方的窄条
 const TOAST_Y := 2012.0
-## 发牌/筹码飞行动画的逻辑牌堆与底池中心（1080×2340 设计坐标）。
-const MOTION_DECK_CENTER := Vector2(540, 900)
-const MOTION_POT_CENTER := Vector2(540, 885)
+## 发牌/筹码飞行动画的逻辑牌堆（=牌面中带）与底池中心。
+const MOTION_DECK_CENTER := Vector2(540, 920)
+const MOTION_POT_CENTER := Vector2(540, 775)
 
 var seats: Dictionary = {}  # seat_index -> SeatUI
 var community_cards: Array[PlayingCard] = []
@@ -148,10 +150,10 @@ func _build_opponent_seats() -> void:
 
 
 func _build_center() -> void:
-	# 底池药丸（mockup pot pill）：深底 + 金 28% 描边全圆角，边池多行时自动变高
+	# 底池药丸（mockup pot pill）：公共牌上方居中，深底 + 金 28% 描边全圆角
 	var pot_wrap := CenterContainer.new()
-	pot_wrap.position = Vector2(0, 800)
-	pot_wrap.size = Vector2(1080, 170)
+	pot_wrap.position = Vector2(0, 690)
+	pot_wrap.size = Vector2(1080, 150)
 	pot_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(pot_wrap)
 
@@ -192,17 +194,17 @@ func _build_center() -> void:
 
 
 func _build_hero_zone() -> void:
-	# 实时最佳牌型提示（R-7.5.1，可在设置关闭——空文本即隐藏）
+	# 实时最佳牌型提示（R-7.5.1，可在设置关闭——空文本即隐藏）：公共牌正下方
 	_hand_hint = PokerStyle.body_label("", UIScale.BODY, PokerStyle.TEAL)
-	_hand_hint.position = Vector2(0, 1216)
-	_hand_hint.size = Vector2(1080, 62)
+	_hand_hint.position = Vector2(0, 1090)
+	_hand_hint.size = Vector2(1080, 56)
 	_hand_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_hand_hint)
 
 	_hero_bet_label = PokerStyle.body_label(
 		"", UIScale.LABEL, PokerStyle.GOLD_BRIGHT, PokerType.numeric())
-	_hero_bet_label.position = Vector2(0, 1280)
-	_hero_bet_label.size = Vector2(1080, 56)
+	_hero_bet_label.position = Vector2(0, 1230)
+	_hero_bet_label.size = Vector2(1080, 52)
 	_hero_bet_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_hero_bet_label)
 
@@ -223,8 +225,16 @@ func _build_hero_zone() -> void:
 	add_child(_hero_seat_ui)
 	seats[0] = _hero_seat_ui
 
+	# 行动区锚定屏幕底部：20:9 等更高的机型上多出的高度给牌桌，三键永远贴底
 	action_panel = ActionPanel.new()
-	action_panel.position = ACTION_PANEL_POS
+	action_panel.anchor_left = 0.0
+	action_panel.anchor_right = 0.0
+	action_panel.anchor_top = 1.0
+	action_panel.anchor_bottom = 1.0
+	action_panel.offset_left = ACTION_PANEL_POS.x
+	action_panel.offset_top = ACTION_PANEL_POS.y - 2340.0
+	action_panel.offset_right = ACTION_PANEL_POS.x + 1040.0
+	action_panel.offset_bottom = -20.0
 	add_child(action_panel)
 
 
@@ -236,7 +246,7 @@ func _build_overlays() -> void:
 	add_child(_motion_layer)
 
 	_banner_label = PokerStyle.title_label("", UIScale.TITLE)
-	_banner_label.position = Vector2(0, 684)
+	_banner_label.position = Vector2(0, 600)
 	_banner_label.size = Vector2(1080, 100)
 	add_child(_banner_label)
 

@@ -52,9 +52,9 @@ func set_background(texture: Texture2D = null, scrim: float = DEFAULT_SCRIM) -> 
 	PokerStyle.background_layer(_bg_layer, texture, scrim if texture != null else 0.0)
 
 
-## 导航栏顶边（页面要往这上面摆浮层时用）。
+## 导航栏顶边（页面要往这上面摆浮层时用）；已含底部安全区。
 static func nav_top() -> float:
-	return 2340.0 - BottomNav.NAV_HEIGHT - NAV_BOTTOM_MARGIN
+	return 2340.0 - BottomNav.NAV_HEIGHT - NAV_BOTTOM_MARGIN - PokerStyle.safe_bottom()
 
 
 func _build(
@@ -103,8 +103,21 @@ func _build(
 	margin.add_child(body)
 
 	if has_nav:
+		# 锚定屏幕底部：更高的机型上多出的高度给内容，导航永远贴底
 		nav = BottomNav.new()
-		nav.position = Vector2(SIDE_MARGIN, nav_top())
-		nav.size = Vector2(CONTENT_W, BottomNav.NAV_HEIGHT)
+		anchor_nav_bottom(nav)
 		add_child(nav)
 		nav.setup(nav_scene)
+
+
+## 导航条统一的贴底锚定（lobby/shop 的手排页面也用这个），已含底部安全区。
+static func anchor_nav_bottom(nav_control: Control) -> void:
+	nav_control.anchor_left = 0.0
+	nav_control.anchor_right = 0.0
+	nav_control.anchor_top = 1.0
+	nav_control.anchor_bottom = 1.0
+	var bottom_gap := NAV_BOTTOM_MARGIN + PokerStyle.safe_bottom()
+	nav_control.offset_left = SIDE_MARGIN
+	nav_control.offset_right = SIDE_MARGIN + CONTENT_W
+	nav_control.offset_top = -(BottomNav.NAV_HEIGHT + bottom_gap)
+	nav_control.offset_bottom = -bottom_gap

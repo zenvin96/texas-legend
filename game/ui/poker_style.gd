@@ -400,6 +400,17 @@ static func safe_top() -> float:
 	return float(safe.position.y) * (2340.0 / float(win_size.y))
 
 
+## 底部安全区（iPhone home indicator 等），同样换算到 2340 基准；导航条与行动区让开它。
+static func safe_bottom() -> float:
+	if not OS.get_name() in ["Android", "iOS"]:
+		return 0.0
+	var safe := DisplayServer.get_display_safe_area()
+	var win_size := DisplayServer.window_get_size()
+	if win_size.y <= 0:
+		return 0.0
+	return maxf(float(win_size.y - safe.end.y), 0.0) * (2340.0 / float(win_size.y))
+
+
 ## 模态弹层外壳：压黑遮罩 + 吞点击的 blocker + 居中面板。
 ## dismissible=true 时点遮罩直接销毁整层；on_dismiss 用于「只隐藏不销毁」的常驻弹层。
 ## 两者都不给 = 只挡点击不关闭（用于必须做选择的弹窗，如破产补码）。

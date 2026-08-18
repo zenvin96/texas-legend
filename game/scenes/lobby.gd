@@ -70,7 +70,7 @@ func _ready() -> void:
 
 
 func _nav_top() -> float:
-	return 2340.0 - BottomNav.NAV_HEIGHT - NAV_BOTTOM_MARGIN
+	return PageShell.nav_top()
 
 
 ## 关掉所有常驻弹层（视觉自检截大厅底色时用；玩家路径不调用）。
@@ -259,8 +259,7 @@ func _refresh_table_list() -> void:
 
 func _build_bottom_nav() -> void:
 	var nav := BottomNav.new()
-	nav.position = Vector2(SIDE_MARGIN, _nav_top())
-	nav.size = Vector2(CONTENT_W, BottomNav.NAV_HEIGHT)
+	PageShell.anchor_nav_bottom(nav)
 	add_child(nav)
 	nav.setup("lobby")
 

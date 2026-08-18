@@ -17,6 +17,7 @@ lobby_achievements,Awards,成就
 lobby_leaderboard,Records,排行榜
 lobby_history,History,手牌历史
 lobby_settings,Settings,设置
+nav_more,More,更多
 lobby_locked_hint,Unlock at balance {amount},余额达 {amount} 解锁
 lobby_buy_in,Buy-in,买入
 lobby_auto_topup,Auto top-up,自动补码

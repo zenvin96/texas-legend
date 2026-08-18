@@ -37,7 +37,7 @@ func _ready() -> void:
 
 
 func _nav_top() -> float:
-	return 2340.0 - BottomNav.NAV_HEIGHT - NAV_BOTTOM_MARGIN
+	return PageShell.nav_top()
 
 
 ## 页头与二级页共用 PageHeader；余额药丸是有状态的，塞进右侧槽位由本页持有。
@@ -102,8 +102,7 @@ func _build_content() -> void:
 
 func _build_bottom_nav() -> void:
 	var nav := BottomNav.new()
-	nav.position = Vector2(SIDE_MARGIN, _nav_top())
-	nav.size = Vector2(CONTENT_W, BottomNav.NAV_HEIGHT)
+	PageShell.anchor_nav_bottom(nav)
 	add_child(nav)
 	nav.setup("shop")
 
